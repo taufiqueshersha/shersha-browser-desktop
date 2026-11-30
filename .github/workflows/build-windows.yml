@@ -21,7 +21,7 @@ jobs:
         run: npm install
 
       - name: Build Windows Portable & Installer EXE
-        run: npx electron-builder --win portable nsis
+        run: npx electron-builder --win portable nsis --publish never
 
       - name: Upload Shersha Browser EXE
         uses: actions/upload-artifact@v4
