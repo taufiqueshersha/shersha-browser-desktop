@@ -1,0 +1,31 @@
+{
+  "name": "shersha-browser-desktop",
+  "version": "1.0.0",
+  "description": "Shersha Browser - Private, Ad-Free Desktop Browser with 8x Parallel Downloader & 4K/8K YouTube Downloader",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win portable nsis"
+  },
+  "build": {
+    "appId": "com.shersha.browser.desktop",
+    "productName": "Shersha Browser",
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        "portable",
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "dependencies": {
+    "electron": "^31.0.0"
+  },
+  "devDependencies": {
+    "electron-builder": "^24.13.3"
+  }
+}

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Shersha Browser</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: #0F111A; color: #F4F6FA; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  .tab-strip { display: flex; align-items: center; background: #141724; padding: 6px 10px 0; gap: 6px; overflow-x: auto; }
+  .tab-pill { display: flex; align-items: center; gap: 8px; background: #181B28; color: #9AA3B2; padding: 8px 14px; border-radius: 10px 10px 0 0; cursor: pointer; font-size: 12px; max-width: 210px; border-top: 2px solid transparent; }
+  .tab-pill.active { background: #222638; color: #F4F6FA; border-top: 2px solid #FF5500; }
+  .tab-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tab-close { background: none; border: none; color: #9AA3B2; cursor: pointer; font-size: 13px; }
+  .new-tab-btn { background: #222638; color: #F4F6FA; border: none; width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 16px; }
+  .toolbar { display: flex; align-items: center; gap: 8px; background: #222638; padding: 8px 12px; border-bottom: 1px solid #2C3147; }
+  .nav-btn { background: transparent; border: none; color: #F4F6FA; font-size: 16px; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; }
+  .nav-btn:hover { background: #2C3147; }
+  .url-box { flex: 1; display: flex; align-items: center; background: #0F111A; border: 1px solid #2C3147; border-radius: 20px; padding: 6px 14px; gap: 8px; }
+  .url-box input { flex: 1; background: transparent; border: none; outline: none; color: #F4F6FA; font-size: 13px; }
+  .badge { background: #FF5500; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 10px; }
+  .pill-btn { background: #181B28; border: 1px solid #2C3147; color: #F4F6FA; padding: 6px 12px; border-radius: 16px; font-size: 12px; cursor: pointer; }
+  .pill-btn.on { border-color: #00C853; color: #00C853; }
+  .pill-btn.orange { background: #FF5500; border-color: #FF5500; color: #fff; font-weight: 600; }
+  .content-area { flex: 1; position: relative; }
+  webview { position: absolute; inset: 0; width: 100%; height: 100%; border: none; }
+  .home-dash { position: absolute; inset: 0; background: #0F111A; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; z-index: 5; }
+  .home-dash img { width: 96px; height: 96px; border-radius: 20px; }
+  .stats-row { display: flex; gap: 20px; background: #181B28; border: 1px solid #2C3147; padding: 18px 32px; border-radius: 16px; }
+  .stat { text-align: center; min-width: 110px; }
+  .stat h2 { font-size: 26px; color: #FF5500; }
+  .stat p { font-size: 12px; color: #9AA3B2; margin-top: 4px; }
+  .quick-grid { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 50; }
+  .modal { background: #181B28; border: 1px solid #2C3147; border-radius: 16px; width: 480px; max-height: 80vh; overflow-y: auto; padding: 20px; }
+  .modal h3 { margin-bottom: 12px; color: #FF5500; }
+  .dl-item { background: #222638; padding: 12px; border-radius: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .dl-info { flex: 1; overflow: hidden; }
+  .dl-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dl-status { font-size: 11px; color: #00C853; margin-top: 4px; }
+</style>
+</head>
+<body>
+  <div class="tab-strip" id="tabStrip">
+    <button class="new-tab-btn" onclick="createTab()">+</button>
+  </div>
+
+  <div class="toolbar">
+    <button class="nav-btn" onclick="activeWv()?.goBack()">←</button>
+    <button class="nav-btn" onclick="activeWv()?.goForward()">→</button>
+    <button class="nav-btn" onclick="activeWv()?.reload()">↻</button>
+    <button class="nav-btn" onclick="showHome()">⌂</button>
+    <button class="pill-btn on" id="btnShield" onclick="toggleShields()">🛡 Shields <span class="badge" id="adsBadge">0</span></button>
+    <button class="pill-btn" id="btnVpn" onclick="toggleVpn()">🌐 VPN</button>
+    <div class="url-box">
+      <span>🔒</span>
+      <input id="urlInput" placeholder="Search privately or enter URL..." onkeydown="if(event.key==='Enter') navigate(this.value)">
+    </div>
+    <button class="pill-btn orange" id="btnYtDl" style="display:none" onclick="openYtDownloader()">⬇ Download YT</button>
+    <button class="pill-btn" onclick="openDownloadsModal()">⬇ Downloads</button>
+    <button class="pill-btn" onclick="toggleReadingMode()">📖 Read</button>
+    <button class="pill-btn" onclick="printPage()">🖨 Print/PDF</button>
+    <button class="pill-btn" onclick="openSettingsModal()">⚙ Settings</button>
+    <button class="pill-btn" style="color:#FF5252" onclick="shredData()">🔥 Shred</button>
+  </div>
+
+  <div class="content-area" id="contentArea">
+    <div class="home-dash" id="homeDash">
+      <img src="assets/icon.png" alt="Shersha Browser">
+      <h1>Shersha Browser Desktop</h1>
+      <p style="color:#FF5500;font-size:13px;">Private • 8x Parallel Downloader • 4K/8K YouTube • Ad-Free</p>
+      <div class="stats-row">
+        <div class="stat"><h2 id="stAds">0</h2><p>Ads & Trackers</p></div>
+        <div class="stat"><h2 id="stHttps" style="color:#00C853">0</h2><p>HTTPS Upgrades</p></div>
+        <div class="stat"><h2 id="stSaved" style="color:#7C4DFF">0 MB</h2><p>Data Saved</p></div>
+      </div>
+      <div class="quick-grid">
+        <button class="pill-btn" onclick="navigate('https://search.brave.com')">Brave Search</button>
+        <button class="pill-btn" onclick="navigate('https://duckduckgo.com')">DuckDuckGo</button>
+        <button class="pill-btn" onclick="navigate('https://www.youtube.com')">YouTube</button>
+        <button class="pill-btn" onclick="navigate('https://en.wikipedia.org')">Wikipedia</button>
+        <button class="pill-btn" onclick="navigate('https://github.com')">GitHub</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Downloads / YT Quality / Settings Modal -->
+  <div class="modal-bg" id="modalBg" onclick="if(event.target===this) closeModal()">
+    <div class="modal" id="modalBody"></div>
+  </div>
+
+<script>
+  let tabs = [];
+  let activeId = null;
+  let currentDownloads = [];
+  let appSettings = { shieldsEnabled: true, httpsOnly: true, vpnProxyMode: false, searchEngine: 'brave', adsBlocked: 0, httpsUpgrades: 0 };
+
+  function createTab(initialUrl = '') {
+    const id = 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    const wv = document.createElement('webview');
+    wv.setAttribute('allowpopups', '');
+    wv.style.display = 'none';
+    document.getElementById('contentArea').appendChild(wv);
+
+    const tab = { id, wv, title: 'New Private Tab', url: '', isHome: !initialUrl };
+    tabs.push(tab);
+
+    wv.addEventListener('did-navigate', (e) => updateTabUrl(tab, e.url));
+    wv.addEventListener('did-navigate-in-page', (e) => updateTabUrl(tab, e.url));
+    wv.addEventListener('page-title-updated', (e) => { tab.title = e.title; renderTabs(); });
+    wv.addEventListener('did-finish-load', () => {
+      if (appSettings.shieldsEnabled) {
+        wv.executeJavaScript(`setInterval(()=>{const s=document.querySelector('.ytp-ad-skip-button,.ytp-skip-ad-button');if(s)s.click();const a=document.querySelector('.ad-showing video');if(a){a.muted=true;a.playbackRate=16;}},600);`).catch(()=>{});
+      }
+    });
+
+    switchTab(id);
+    if (initialUrl) navigate(initialUrl);
+  }
+
+  function updateTabUrl(tab, url) {
+    tab.url = url;
+    if (tab.id === activeId) {
+      document.getElementById('urlInput').value = url;
+      const isYt = url.includes('youtube.com/watch') || url.includes('youtube.com/shorts/');
+      document.getElementById('btnYtDl').style.display = isYt ? 'inline-block' : 'none';
+    }
+  }
+
+  function switchTab(id) {
+    activeId = id;
+    tabs.forEach(t => { t.wv.style.display = t.id === id && !t.isHome ? 'flex' : 'none'; });
+    const cur = tabs.find(t => t.id === id);
+    document.getElementById('homeDash').style.display = cur?.isHome ? 'flex' : 'none';
+    document.getElementById('urlInput').value = cur?.isHome ? '' : (cur?.url || '');
+    updateTabUrl(cur, cur?.url || '');
+    renderTabs();
+  }
+
+  function closeTab(id, e) {
+    e.stopPropagation();
+    if (tabs.length === 1) { showHome(); return; }
+    const idx = tabs.findIndex(t => t.id === id);
+    tabs[idx].wv.remove();
+    tabs.splice(idx, 1);
+    if (activeId === id) switchTab(tabs[Math.max(0, idx - 1)].id);
+    else renderTabs();
+  }
+
+  function renderTabs() {
+    const strip = document.getElementById('tabStrip');
+    const addBtn = strip.querySelector('.new-tab-btn');
+    strip.innerHTML = '';
+    tabs.forEach(t => {
+      const el = document.createElement('div');
+      el.className = 'tab-pill' + (t.id === activeId ? ' active' : '');
+      el.onclick = () => switchTab(t.id);
+      el.innerHTML = `<span>🛡 ${t.title}</span><button class="tab-close" onclick="closeTab('${t.id}', event)">✕</button>`;
+      strip.appendChild(el);
+    });
+    strip.appendChild(addBtn);
+  }
+
+  function activeWv() { return tabs.find(t => t.id === activeId)?.wv; }
+  function showHome() { const t = tabs.find(x => x.id === activeId); if (t) { t.isHome = true; switchTab(t.id); } }
+
+  function navigate(raw) {
+    const t = tabs.find(x => x.id === activeId);
+    if (!t || !raw.trim()) return;
+    let u = raw.trim();
+    if (!u.includes(' ') && u.includes('.')) {
+      if (!u.startsWith('http')) u = 'https://' + u;
+    } else {
+      const q = encodeURIComponent(u);
+      u = appSettings.searchEngine === 'duckduckgo' ? `https://duckduckgo.com/?q=${q}` :
+          appSettings.searchEngine === 'google' ? `https://www.google.com/search?q=${q}` :
+          `https://search.brave.com/search?q=${q}`;
+    }
+    if (appSettings.vpnProxyMode) u = `https://translate.google.com/translate?sl=auto&tl=en&u=${encodeURIComponent(u)}`;
+    t.isHome = false;
+    t.url = u;
+    switchTab(t.id);
+    t.wv.loadURL(u);
+  }
+
+  async function openYtDownloader() {
+    const t = tabs.find(x => x.id === activeId);
+    if (!t) return;
+    const u = new URL(t.url);
+    const vid = u.searchParams.get('v') || u.pathname.split('/').pop();
+    openModal('<h3>Fetching 8K / 4K / HD Qualities…</h3><p style="color:#9AA3B2">Connecting to YouTube streams…</p>');
+    const streams = await window.shershaAPI.fetchYouTubeStreams(vid);
+    if (!streams.length) {
+      openModal('<h3>YouTube Download</h3><p>Could not extract streams for this video.</p>');
+      return;
+    }
+    const html = streams.map((s, i) => `
+      <div class="dl-item">
+        <div class="dl-info"><div class="dl-title">${s.quality}</div><div class="dl-status">.${s.ext.toUpperCase()} • 8x Parallel Turbo</div></div>
+        <button class="pill-btn orange" onclick="dlYt(${i})">Download</button>
+      </div>
+    `).join('');
+    window._ytStreams = streams;
+    openModal(`<h3>Select Video / Audio Quality</h3>${html}`);
+  }
+
+  function dlYt(idx) {
+    const s = window._ytStreams[idx];
+    const t = tabs.find(x => x.id === activeId);
+    const safe = (t?.title || 'Shersha_Video').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 36);
+    window.shershaAPI.startDownload({ url: s.url, filename: `${safe}.${s.ext}`, userAgent: s.userAgent });
+    openDownloadsModal();
+  }
+
+  function openDownloadsModal() {
+    const html = currentDownloads.length ? currentDownloads.map(d => `
+      <div class="dl-item">
+        <div class="dl-info"><div class="dl-title">${d.title}</div><div class="dl-status">${d.status}</div></div>
+        ${!d.isDone ? `<button class="pill-btn" onclick="window.shershaAPI.${d.isPaused ? 'resumeDownload' : 'pauseDownload'}('${d.id}')">${d.isPaused ? 'Resume' : 'Pause'}</button>` : ''}
+        <button class="pill-btn" onclick="window.shershaAPI.openFile('${d.filePath.replace(/\\/g, '\\\\')}')">Open</button>
+      </div>
+    `).join('') : '<p style="color:#9AA3B2">No downloads yet.</p>';
+    openModal(`<h3>Downloads (${currentDownloads.length})</h3>${html}<button class="pill-btn orange" style="width:100%;margin-top:8px" onclick="window.shershaAPI.openDownloadsFolder()">Open Downloads Folder</button>`);
+  }
+
+  function toggleReadingMode() {
+    activeWv()?.executeJavaScript(`(()=>{if(document.getElementById('__sr')){document.getElementById('__sr').remove();return;}const d=document.createElement('div');d.id='__sr';d.style.cssText='position:fixed;inset:0;z-index:999999;background:#0F111A;color:#E8ECF4;overflow:auto;padding:40px 22%;font-family:Georgia,serif;font-size:19px;line-height:1.8;';d.innerHTML='<button onclick="this.parentNode.remove()" style="float:right;padding:8px 16px;background:#FF5500;color:#fff;border:none;border-radius:8px;cursor:pointer">Exit Reading Mode</button><h1>'+document.title+'</h1>'+Array.from(document.querySelectorAll('p')).map(p=>'<p style="margin:14px 0">'+p.innerText+'</p>').join('');document.body.appendChild(d);})()`);
+  }
+
+  function printPage() {
+    const t = tabs.find(x => x.id === activeId);
+    window.shershaAPI.printPdf(t?.title || 'Shersha_Page');
+  }
+
+  async function toggleShields() {
+    appSettings.shieldsEnabled = !appSettings.shieldsEnabled;
+    await window.shershaAPI.updateSettings(appSettings);
+    document.getElementById('btnShield').classList.toggle('on', appSettings.shieldsEnabled);
+  }
+
+  async function toggleVpn() {
+    appSettings.vpnProxyMode = !appSettings.vpnProxyMode;
+    await window.shershaAPI.updateSettings(appSettings);
+    document.getElementById('btnVpn').classList.toggle('on', appSettings.vpnProxyMode);
+  }
+
+  async function shredData() {
+    await window.shershaAPI.shredData();
+    showHome();
+  }
+
+  function openSettingsModal() {
+    openModal(`
+      <h3>Shersha Settings</h3>
+      <div class="dl-item"><span>Default Search Engine</span>
+        <select onchange="appSettings.searchEngine=this.value;window.shershaAPI.updateSettings(appSettings)" style="background:#0F111A;color:#fff;padding:6px;border-radius:6px">
+          <option value="brave" ${appSettings.searchEngine==='brave'?'selected':''}>Brave Search</option>
+          <option value="duckduckgo" ${appSettings.searchEngine==='duckduckgo'?'selected':''}>DuckDuckGo</option>
+          <option value="google" ${appSettings.searchEngine==='google'?'selected':''}>Google</option>
+        </select>
+      </div>
+      <div class="dl-item"><span>HTTPS-Only Mode</span><input type="checkbox" ${appSettings.httpsOnly?'checked':''} onchange="appSettings.httpsOnly=this.checked;window.shershaAPI.updateSettings(appSettings)"></div>
+      <div class="dl-item"><span>Ad & Tracker Shields</span><input type="checkbox" ${appSettings.shieldsEnabled?'checked':''} onchange="toggleShields()"></div>
+    `);
+  }
+
+  function openModal(html) { document.getElementById('modalBody').innerHTML = html; document.getElementById('modalBg').style.display = 'flex'; }
+  function closeModal() { document.getElementById('modalBg').style.display = 'none'; }
+
+  window.shershaAPI.onStats(s => {
+    appSettings = s;
+    document.getElementById('adsBadge').textContent = s.adsBlocked;
+    document.getElementById('stAds').textContent = s.adsBlocked;
+    document.getElementById('stHttps').textContent = s.httpsUpgrades;
+    document.getElementById('stSaved').textContent = (s.adsBlocked * 0.08).toFixed(1) + ' MB';
+  });
+  window.shershaAPI.onDownloads(list => {
+    currentDownloads = list;
+    if (document.getElementById('modalBg').style.display === 'flex' && document.getElementById('modalBody').innerHTML.includes('Downloads (')) {
+      openDownloadsModal();
+    }
+  });
+  window.shershaAPI.onOpenNewTab(url => createTab(url));
+
+  createTab();
+</script>
+</body>
+</html>

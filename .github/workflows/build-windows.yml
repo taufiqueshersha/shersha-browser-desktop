@@ -1,0 +1,32 @@
+name: Build Shersha Browser Windows EXE
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Windows Portable & Installer EXE
+        run: npx electron-builder --win portable nsis
+
+      - name: Upload Shersha Browser EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shersha-Browser-Windows-EXE
+          path: |
+            dist/*.exe
+          retention-days: 30
