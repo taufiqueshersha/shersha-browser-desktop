@@ -1,6 +1,6 @@
 {
   "name": "shersha-browser-desktop",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Shersha Browser - Private, Ad-Free Desktop Browser with 8x Parallel Downloader & 4K/8K YouTube Downloader",
   "main": "main.js",
   "scripts": {
@@ -22,10 +22,10 @@
       "allowToChangeInstallationDirectory": true
     }
   },
-  "dependencies": {
-    "electron": "^31.0.0"
-  },
+  "author": "Md Taufique",
+  "license": "MIT",
   "devDependencies": {
+    "electron": "^31.0.0",
     "electron-builder": "^24.13.3"
   }
 }

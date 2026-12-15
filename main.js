@@ -23,6 +23,7 @@ const BLOCKED_HOSTS = [
 
 let settings = {
   shieldsEnabled: true,
+  unlockRightClickCopy: true,
   httpsOnly: true,
   block3pCookies: true,
   vpnProxyMode: false,
@@ -91,32 +92,80 @@ function setupPrivacyEngine() {
   });
 }
 
-// Right-click context menu for <webview> (Save Picture, Open in New Tab, Copy Link)
+const UNLOCK_RIGHT_CLICK_COPY_JS = "(function(){try{function u(doc,win){if(!doc)return;var id='shersha-unlock-copy-css';if(!doc.getElementById(id)){var s=doc.createElement('style');s.id=id;s.textContent='*,*::before,*::after{-webkit-user-select:text!important;-moz-user-select:text!important;-ms-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important;}';(doc.head||doc.documentElement).appendChild(s);}var evs=['oncontextmenu','onselectstart','oncopy','oncut','ondragstart','onmousedown'];function cl(el){if(!el)return;evs.forEach(function(k){try{el[k]=null;}catch(e){}try{if(el.removeAttribute)el.removeAttribute(k);}catch(e){}});}cl(win);cl(doc);cl(doc.documentElement);cl(doc.body);if(doc.querySelectorAll){doc.querySelectorAll('[oncontextmenu],[onselectstart],[oncopy],[oncut],[ondragstart]').forEach(cl);}if(win&&!win.__shershaUnlockActive){win.__shershaUnlockActive=true;['contextmenu','selectstart','copy','cut','dragstart'].forEach(function(t){win.addEventListener(t,function(e){e.stopPropagation();},true);});['mousedown','mouseup'].forEach(function(t){win.addEventListener(t,function(e){if(e.button===2)e.stopPropagation();},true);});win.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['c','x','a','u'].indexOf((e.key||'').toLowerCase())!==-1){e.stopPropagation();}},true);try{if(doc.body){new MutationObserver(function(ms){ms.forEach(function(m){if(m.addedNodes){m.addedNodes.forEach(function(n){if(n&&n.nodeType===1){cl(n);if(n.querySelectorAll)n.querySelectorAll('[oncontextmenu],[onselectstart],[oncopy]').forEach(cl);}});}});}).observe(doc.body,{childList:true,subtree:true});}}catch(e){}}}u(document,window);document.querySelectorAll('iframe').forEach(function(f){try{u(f.contentDocument,f.contentWindow);}catch(e){}});}catch(e){}})();";
+
+// Right-click context menu & Right-Click/Copy Unlocker for <webview>
 app.on('web-contents-created', (_, contents) => {
   if (contents.getType() === 'webview') {
+    const injectUnlock = () => {
+      if (settings.unlockRightClickCopy !== false) {
+        contents.executeJavaScript(UNLOCK_RIGHT_CLICK_COPY_JS).catch(() => {});
+      }
+    };
+    contents.on('dom-ready', injectUnlock);
+    contents.on('did-finish-load', injectUnlock);
     contents.on('context-menu', (e, params) => {
       const template = [];
-      if (params.mediaType === 'image' && params.srcURL) {
-        template.push({
-          label: 'Save Picture to Downloads',
-          click: () => {
-            const fname = path.basename(new URL(params.srcURL).pathname) || `Shersha_Img_${Date.now()}.jpg`;
-            startTurboDownload({ url: params.srcURL, filename: fname });
-          }
-        });
+      if (params.selectionText) {
+        const preview = params.selectionText.trim().replace(/\s+/g, ' ').slice(0, 24);
+        template.push(
+          { label: 'Copy Selected Text', role: 'copy' },
+          {
+            label: `Search "${preview}${params.selectionText.length > 24 ? '...' : ''}" in New Tab`,
+            click: () => mainWindow.webContents.send('open-new-tab', `https://search.brave.com/search?q=${encodeURIComponent(params.selectionText.trim())}`)
+          },
+          { type: 'separator' }
+        );
+      }
+      if (params.isEditable) {
+        template.push(
+          { role: 'cut' },
+          { role: 'copy' },
+          { role: 'paste' },
+          { role: 'selectAll' },
+          { type: 'separator' }
+        );
       }
       if (params.linkURL) {
-        template.push({
-          label: 'Open Link in New Tab',
-          click: () => mainWindow.webContents.send('open-new-tab', params.linkURL)
-        });
+        template.push(
+          { label: 'Open Link in New Tab', click: () => mainWindow.webContents.send('open-new-tab', params.linkURL) },
+          { label: 'Copy Link Address', click: () => clipboard.writeText(params.linkURL) },
+          { type: 'separator' }
+        );
       }
-      if (params.isEditable || params.selectionText) {
-        template.push({ role: 'copy' }, { role: 'paste' });
+      if (params.mediaType === 'image' && params.srcURL) {
+        template.push(
+          {
+            label: 'Save Picture to Downloads',
+            click: () => {
+              const fname = path.basename(new URL(params.srcURL).pathname) || `Shersha_Img_${Date.now()}.jpg`;
+              startTurboDownload({ url: params.srcURL, filename: fname });
+            }
+          },
+          { label: 'Copy Image URL', click: () => clipboard.writeText(params.srcURL) },
+          { type: 'separator' }
+        );
       }
-      if (template.length > 0) {
-        Menu.buildFromTemplate(template).popup({ window: mainWindow });
-      }
+      template.push(
+        { label: 'Select All Text', role: 'selectAll' },
+        { label: 'Copy Page URL', click: () => clipboard.writeText(contents.getURL() || '') },
+        { type: 'separator' },
+        { label: 'Back', enabled: contents.canGoBack(), click: () => contents.goBack() },
+        { label: 'Forward', enabled: contents.canGoForward(), click: () => contents.goForward() },
+        { label: 'Reload Page', click: () => contents.reload() },
+        { type: 'separator' },
+        {
+          label: 'Unlock Right-Click & Copy',
+          type: 'checkbox',
+          checked: settings.unlockRightClickCopy !== false,
+          click: (item) => {
+            settings.unlockRightClickCopy = item.checked;
+            if (item.checked) injectUnlock();
+          }
+        },
+        { label: 'Inspect Element', click: () => contents.inspectElement(params.x, params.y) }
+      );
+      Menu.buildFromTemplate(template).popup({ window: mainWindow });
     });
   }
 });

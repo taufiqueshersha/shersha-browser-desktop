@@ -51,6 +51,7 @@
     <button class="nav-btn" onclick="showHome()">⌂</button>
     <button class="pill-btn on" id="btnShield" onclick="toggleShields()">🛡 Shields <span class="badge" id="adsBadge">0</span></button>
     <button class="pill-btn" id="btnVpn" onclick="toggleVpn()">🌐 VPN</button>
+    <button class="pill-btn on" id="btnUnlockCopy" onclick="toggleUnlockCopy()" title="Enable Right-Click &amp; Text Copy on all websites/portals">🔓 Copy / R-Click</button>
     <div class="url-box">
       <span>🔒</span>
       <input id="urlInput" placeholder="Search privately or enter URL..." onkeydown="if(event.key==='Enter') navigate(this.value)">
@@ -98,7 +99,9 @@
     const id = 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     const wv = document.createElement('webview');
     wv.setAttribute('allowpopups', '');
-    wv.style.display = 'none';
+    wv.style.visibility = 'hidden';
+    wv.style.pointerEvents = 'none';
+    wv.style.zIndex = '1';
     document.getElementById('contentArea').appendChild(wv);
 
     const tab = { id, wv, title: 'New Private Tab', url: '', isHome: !initialUrl };
@@ -128,7 +131,12 @@
 
   function switchTab(id) {
     activeId = id;
-    tabs.forEach(t => { t.wv.style.display = t.id === id && !t.isHome ? 'flex' : 'none'; });
+    tabs.forEach(t => {
+      const show = (t.id === id && !t.isHome);
+      t.wv.style.visibility = show ? 'visible' : 'hidden';
+      t.wv.style.pointerEvents = show ? 'auto' : 'none';
+      t.wv.style.zIndex = show ? '2' : '1';
+    });
     const cur = tabs.find(t => t.id === id);
     document.getElementById('homeDash').style.display = cur?.isHome ? 'flex' : 'none';
     document.getElementById('urlInput').value = cur?.isHome ? '' : (cur?.url || '');
@@ -179,7 +187,11 @@
     t.isHome = false;
     t.url = u;
     switchTab(t.id);
-    t.wv.loadURL(u);
+    if (!t.wv.getAttribute('src')) {
+      t.wv.setAttribute('src', u);
+    } else {
+      t.wv.loadURL(u);
+    }
   }
 
   async function openYtDownloader() {
@@ -241,6 +253,17 @@
     appSettings.vpnProxyMode = !appSettings.vpnProxyMode;
     await window.shershaAPI.updateSettings(appSettings);
     document.getElementById('btnVpn').classList.toggle('on', appSettings.vpnProxyMode);
+    document.getElementById('btnUnlockCopy').classList.toggle('on', appSettings.unlockRightClickCopy !== false);
+  }
+
+  async function toggleUnlockCopy() {
+    appSettings.unlockRightClickCopy = (appSettings.unlockRightClickCopy === false);
+    await window.shershaAPI.updateSettings(appSettings);
+    const btn = document.getElementById('btnUnlockCopy');
+    if (btn) btn.classList.toggle('on', appSettings.unlockRightClickCopy !== false);
+    if (appSettings.unlockRightClickCopy !== false) {
+      activeWv()?.executeJavaScript("(function(){try{document.querySelectorAll('*').forEach(function(e){e.style.userSelect='text';e.style.webkitUserSelect='text';});document.oncontextmenu=null;document.onselectstart=null;document.oncopy=null;}catch(e){}})()").catch(()=>{});
+    }
   }
 
   async function shredData() {
@@ -260,6 +283,7 @@
       </div>
       <div class="dl-item"><span>HTTPS-Only Mode</span><input type="checkbox" ${appSettings.httpsOnly?'checked':''} onchange="appSettings.httpsOnly=this.checked;window.shershaAPI.updateSettings(appSettings)"></div>
       <div class="dl-item"><span>Ad & Tracker Shields</span><input type="checkbox" ${appSettings.shieldsEnabled?'checked':''} onchange="toggleShields()"></div>
+      <div class="dl-item"><span>Unlock Right-Click & Copy (Portals)</span><input type="checkbox" ${appSettings.unlockRightClickCopy!==false?'checked':''} onchange="toggleUnlockCopy()"></div>
     `);
   }
 
