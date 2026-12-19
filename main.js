@@ -25,7 +25,7 @@ let settings = {
   shieldsEnabled: true,
   unlockRightClickCopy: true,
   httpsOnly: true,
-  block3pCookies: true,
+  block3pCookies: false,
   vpnProxyMode: false,
   searchEngine: 'brave',
   adsBlocked: 0,
@@ -60,6 +60,8 @@ function setupPrivacyEngine() {
   // Ad & Tracker Blocker + HTTPS Upgrade
   ses.webRequest.onBeforeRequest({ urls: ['*://*/*'] }, (details, callback) => {
     const u = details.url.toLowerCase();
+    const isGov = u.includes('.gov.in') || u.includes('.nic.in');
+    if (isGov) return callback({});
     if (settings.shieldsEnabled) {
       const blocked = BLOCKED_HOSTS.some(h => u.includes(h)) ||
         u.includes('/ads/') || u.includes('/pagead/') || u.includes('adsystem');
@@ -98,6 +100,8 @@ const UNLOCK_RIGHT_CLICK_COPY_JS = "(function(){try{function u(doc,win){if(!doc)
 app.on('web-contents-created', (_, contents) => {
   if (contents.getType() === 'webview') {
     const injectUnlock = () => {
+      const curUrl = (contents.getURL() || '').toLowerCase();
+      if (curUrl.includes('.gov.in') || curUrl.includes('.nic.in')) return;
       if (settings.unlockRightClickCopy !== false) {
         contents.executeJavaScript(UNLOCK_RIGHT_CLICK_COPY_JS).catch(() => {});
       }
