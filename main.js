@@ -94,6 +94,200 @@ function setupPrivacyEngine() {
   });
 }
 
+
+const HIGHLIGHT_REQUIRED_JS = `(function(){
+  try {
+    document.querySelectorAll('.shersha-req-missing').forEach(function(el){
+      el.classList.remove('shersha-req-missing');
+      el.style.outline = '';
+      el.style.boxShadow = '';
+    });
+    var nodes = Array.prototype.slice.call(document.querySelectorAll('[required],[aria-required="true"]'));
+    var missing = [];
+    nodes.forEach(function(el){
+      if (!el || el.disabled) return;
+      var r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0 && el.type !== 'file') return;
+      var empty = false;
+      var tag = (el.tagName || '').toLowerCase();
+      var typ = (el.type || '').toLowerCase();
+      if (typ === 'checkbox' || typ === 'radio') {
+        empty = !el.checked;
+      } else if (typ === 'file') {
+        empty = !el.files || el.files.length === 0;
+      } else if (tag === 'select') {
+        empty = !el.value || el.value === '0' || /^select/i.test((el.options[el.selectedIndex]||{}).text || '');
+      } else {
+        empty = !(el.value || '').trim();
+      }
+      if (empty) missing.push(el);
+    });
+    missing.forEach(function(el){
+      el.classList.add('shersha-req-missing');
+      el.style.outline = '3px solid #f59e0b';
+      el.style.boxShadow = '0 0 0 4px rgba(245,158,11,0.28)';
+    });
+    var old = document.getElementById('shersha-req-toast');
+    if (old) old.remove();
+    var bar = document.createElement('div');
+    bar.id = 'shersha-req-toast';
+    bar.style.cssText = 'position:fixed;top:16px;right:16px;z-index:2147483647;background:#0f172a;color:#fff;border:1px solid ' + (missing.length ? '#f59e0b' : '#10b981') + ';padding:12px 18px;border-radius:12px;font:600 13px system-ui,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.45);cursor:pointer;';
+    bar.textContent = missing.length ? (missing.length + ' empty required field(s) highlighted (click to dismiss)') : 'All detected required fields look filled!';
+    bar.onclick = function(){ bar.remove(); };
+    document.body.appendChild(bar);
+    if (missing.length > 0) {
+      missing[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    setTimeout(function(){ if (bar.parentNode) bar.remove(); }, 6000);
+  } catch(e){}
+})();`;
+
+const CLEAR_HIGHLIGHT_JS = `(function(){
+  document.querySelectorAll('.shersha-req-missing').forEach(function(el){
+    el.classList.remove('shersha-req-missing');
+    el.style.outline = '';
+    el.style.boxShadow = '';
+  });
+  var old = document.getElementById('shersha-req-toast');
+  if (old) old.remove();
+})();`;
+
+const SAVE_DRAFT_JS = `(function(){
+  try {
+    var key = 'shersha_draft_' + location.origin + location.pathname;
+    var data = {};
+    var count = 0;
+    document.querySelectorAll('input,textarea,select').forEach(function(el, idx){
+      var t = (el.type || '').toLowerCase();
+      if (t === 'password' || t === 'file' || t === 'hidden' || t === 'submit' || t === 'button') return;
+      var k = el.id || el.name || ('idx_' + idx);
+      if (t === 'checkbox' || t === 'radio') {
+        data[k] = { c: !!el.checked, t: t };
+      } else {
+        data[k] = { v: el.value || '', t: t };
+      }
+      count++;
+    });
+    localStorage.setItem(key, JSON.stringify(data));
+    var b = document.createElement('div');
+    b.style.cssText = 'position:fixed;top:16px;right:16px;z-index:2147483647;background:#064e3b;color:#fff;padding:10px 16px;border-radius:10px;font:600 13px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4);';
+    b.textContent = 'Form draft saved (' + count + ' fields)';
+    document.body.appendChild(b);
+    setTimeout(function(){ b.remove(); }, 3000);
+  } catch(e){}
+})();`;
+
+const RESTORE_DRAFT_JS = `(function(){
+  try {
+    var key = 'shersha_draft_' + location.origin + location.pathname;
+    var raw = localStorage.getItem(key);
+    if (!raw) { alert('No saved draft found for this page.'); return; }
+    var data = JSON.parse(raw);
+    var restored = 0;
+    document.querySelectorAll('input,textarea,select').forEach(function(el, idx){
+      var t = (el.type || '').toLowerCase();
+      if (t === 'password' || t === 'file' || t === 'hidden' || t === 'submit' || t === 'button') return;
+      var k = el.id || el.name || ('idx_' + idx);
+      var item = data[k];
+      if (!item) return;
+      if (t === 'checkbox' || t === 'radio') {
+        el.checked = !!item.c;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      } else {
+        el.value = item.v || '';
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      restored++;
+    });
+    var b = document.createElement('div');
+    b.style.cssText = 'position:fixed;top:16px;right:16px;z-index:2147483647;background:#1e3a8a;color:#fff;padding:10px 16px;border-radius:10px;font:600 13px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4);';
+    b.textContent = 'Draft restored (' + restored + ' fields)';
+    document.body.appendChild(b);
+    setTimeout(function(){ b.remove(); }, 3000);
+  } catch(e){}
+})();`;
+
+function openImageCompressorWindow() {
+  const win = new BrowserWindow({
+    width: 560,
+    height: 600,
+    title: 'Shersha Image Compressor',
+    backgroundColor: '#070914',
+    autoHideMenuBar: true,
+    webPreferences: { nodeIntegration: false, contextIsolation: true }
+  });
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Shersha Image Compressor</title>
+  <style>
+    body{margin:0;padding:24px;font-family:system-ui,sans-serif;background:#070914;color:#e2e8f0;}
+    .card{background:#0f172a;border:1px solid #334155;border-radius:16px;padding:20px;margin-bottom:14px;}
+    h2{margin:0 0 6px;color:#38bdf8;font-size:20px;}
+    p{margin:0 0 12px;color:#94a3b8;font-size:13px;}
+    input[type=file]{width:100%;padding:10px;background:#1e293b;border-radius:10px;color:#e2e8f0;border:1px dashed #38bdf8;}
+    .btns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;}
+    button{padding:9px 14px;border:0;border-radius:10px;font-weight:700;cursor:pointer;background:#1e293b;color:#fff;}
+    button.active{background:#7c3aed;}
+    button.primary{background:#10b981;width:100%;padding:12px;font-size:14px;margin-top:8px;}
+    img{max-width:100%;max-height:200px;border-radius:10px;display:block;margin:10px auto;}
+    .info{font-size:13px;color:#34d399;text-align:center;font-weight:600;}
+  </style></head><body>
+  <div class="card">
+    <h2>Shersha Image Compressor</h2>
+    <p>Resize & compress photos/documents to fit portal upload limits (JPG).</p>
+    <input type="file" id="f" accept="image/*">
+    <div class="btns">
+      <button data-kb="50" class="active">50 KB</button>
+      <button data-kb="100">100 KB</button>
+      <button data-kb="200">200 KB</button>
+      <button data-kb="500">500 KB</button>
+    </div>
+    <button class="primary" id="go">Compress &amp; Download JPG</button>
+  </div>
+  <div class="card" id="res" style="display:none;">
+    <div class="info" id="info"></div>
+    <img id="prev">
+  </div>
+  <script>
+    let targetKb = 50;
+    document.querySelectorAll('button[data-kb]').forEach(b => b.onclick = () => {
+      document.querySelectorAll('button[data-kb]').forEach(x => x.classList.remove('active'));
+      b.classList.add('active'); targetKb = Number(b.dataset.kb);
+    });
+    document.getElementById('go').onclick = () => {
+      const file = document.getElementById('f').files[0];
+      if (!file) return alert('Choose an image first.');
+      const img = new Image();
+      img.onload = () => {
+        let scale = 1;
+        const maxDim = targetKb <= 50 ? 900 : targetKb <= 100 ? 1200 : 1600;
+        if (Math.max(img.width, img.height) > maxDim) scale = maxDim / Math.max(img.width, img.height);
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0,0,c.width,c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        let q = 0.9, dataUrl = c.toDataURL('image/jpeg', q);
+        const maxBytes = targetKb * 1024;
+        while (q > 0.12 && (dataUrl.length * 0.75) > maxBytes) {
+          q -= 0.06;
+          dataUrl = c.toDataURL('image/jpeg', q);
+        }
+        const outKb = ((dataUrl.length * 0.75) / 1024).toFixed(1);
+        document.getElementById('res').style.display = 'block';
+        document.getElementById('prev').src = dataUrl;
+        document.getElementById('info').textContent = 'Original: ' + (file.size/1024).toFixed(1) + ' KB  ->  Compressed: ' + outKb + ' KB (' + c.width + 'x' + c.height + ')';
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = file.name.replace(/\.[^.]+$/, '') + '_' + targetKb + 'kb.jpg';
+        a.click();
+      };
+      img.src = URL.createObjectURL(file);
+    };
+  </script></body></html>`;
+  win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+}
+
 const UNLOCK_RIGHT_CLICK_COPY_JS = "(function(){try{function u(doc,win){if(!doc)return;var id='shersha-unlock-copy-css';if(!doc.getElementById(id)){var s=doc.createElement('style');s.id=id;s.textContent='*,*::before,*::after{-webkit-user-select:text!important;-moz-user-select:text!important;-ms-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important;}';(doc.head||doc.documentElement).appendChild(s);}var evs=['oncontextmenu','onselectstart','oncopy','oncut','ondragstart','onmousedown'];function cl(el){if(!el)return;evs.forEach(function(k){try{el[k]=null;}catch(e){}try{if(el.removeAttribute)el.removeAttribute(k);}catch(e){}});}cl(win);cl(doc);cl(doc.documentElement);cl(doc.body);if(doc.querySelectorAll){doc.querySelectorAll('[oncontextmenu],[onselectstart],[oncopy],[oncut],[ondragstart]').forEach(cl);}if(win&&!win.__shershaUnlockActive){win.__shershaUnlockActive=true;['contextmenu','selectstart','copy','cut','dragstart'].forEach(function(t){win.addEventListener(t,function(e){e.stopPropagation();},true);});['mousedown','mouseup'].forEach(function(t){win.addEventListener(t,function(e){if(e.button===2)e.stopPropagation();},true);});win.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['c','x','a','u'].indexOf((e.key||'').toLowerCase())!==-1){e.stopPropagation();}},true);try{if(doc.body){new MutationObserver(function(ms){ms.forEach(function(m){if(m.addedNodes){m.addedNodes.forEach(function(n){if(n&&n.nodeType===1){cl(n);if(n.querySelectorAll)n.querySelectorAll('[oncontextmenu],[onselectstart],[oncopy]').forEach(cl);}});}});}).observe(doc.body,{childList:true,subtree:true});}}catch(e){}}}u(document,window);document.querySelectorAll('iframe').forEach(function(f){try{u(f.contentDocument,f.contentWindow);}catch(e){}});}catch(e){}})();";
 
 // Right-click context menu & Right-Click/Copy Unlocker for <webview>
@@ -158,6 +352,18 @@ app.on('web-contents-created', (_, contents) => {
         { label: 'Forward', enabled: contents.canGoForward(), click: () => contents.goForward() },
         { label: 'Reload Page', click: () => contents.reload() },
         { type: 'separator' },
+        {
+          label: 'Shersha Form Tools',
+          submenu: [
+            { label: 'Highlight Missing Required Fields', click: () => contents.executeJavaScript(HIGHLIGHT_REQUIRED_JS).catch(() => {}) },
+            { label: 'Clear Field Highlights', click: () => contents.executeJavaScript(CLEAR_HIGHLIGHT_JS).catch(() => {}) },
+            { type: 'separator' },
+            { label: 'Save Form Draft (This Page)', click: () => contents.executeJavaScript(SAVE_DRAFT_JS).catch(() => {}) },
+            { label: 'Restore Form Draft (This Page)', click: () => contents.executeJavaScript(RESTORE_DRAFT_JS).catch(() => {}) },
+            { type: 'separator' },
+            { label: 'Image Compressor (50 / 100 / 200 KB)', click: () => openImageCompressorWindow() }
+          ]
+        },
         {
           label: 'Unlock Right-Click & Copy',
           type: 'checkbox',
