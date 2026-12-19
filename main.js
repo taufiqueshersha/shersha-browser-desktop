@@ -163,9 +163,45 @@ app.on('web-contents-created', (_, contents) => {
             if (item.checked) injectUnlock();
           }
         },
-        { label: 'Inspect Element', click: () => contents.inspectElement(params.x, params.y) }
+        {
+          label: 'Inspect Element',
+          click: () => {
+            if (!contents.isDevToolsOpened()) {
+              contents.openDevTools({ mode: 'right', activate: true });
+            }
+            contents.inspectElement(params.x, params.y);
+          }
+        },
+        {
+          label: 'DevTools (Dock Bottom)',
+          click: () => contents.openDevTools({ mode: 'bottom', activate: true })
+        },
+        {
+          label: 'DevTools (Detach Window)',
+          click: () => contents.openDevTools({ mode: 'detach', activate: true })
+        },
+        {
+          label: 'Close DevTools',
+          visible: contents.isDevToolsOpened(),
+          click: () => contents.closeDevTools()
+        }
       );
       Menu.buildFromTemplate(template).popup({ window: mainWindow });
+    });
+
+    contents.on('before-input-event', (event, input) => {
+      if (input.type === 'keyDown') {
+        const isF12 = input.key === 'F12';
+        const isCtrlShiftI = input.control && input.shift && input.key.toLowerCase() === 'i';
+        if (isF12 || isCtrlShiftI) {
+          event.preventDefault();
+          if (contents.isDevToolsOpened()) {
+            contents.closeDevTools();
+          } else {
+            contents.openDevTools({ mode: 'right', activate: true });
+          }
+        }
+      }
     });
   }
 });
