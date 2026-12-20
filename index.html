@@ -18,9 +18,13 @@
   .url-box { flex: 1; display: flex; align-items: center; background: #0F111A; border: 1px solid #2C3147; border-radius: 20px; padding: 6px 14px; gap: 8px; }
   .url-box input { flex: 1; background: transparent; border: none; outline: none; color: #F4F6FA; font-size: 13px; }
   .badge { background: #FF5500; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 10px; }
-  .pill-btn { background: #181B28; border: 1px solid #2C3147; color: #F4F6FA; padding: 6px 12px; border-radius: 16px; font-size: 12px; cursor: pointer; }
+  .badge-dark { background: #2C3147; color: #CBD5E1; }
+  .pill-btn { background: #181B28; border: 1px solid #2C3147; color: #F4F6FA; padding: 6px 12px; border-radius: 16px; font-size: 12px; cursor: pointer; white-space: nowrap; transition: background 0.15s, border-color 0.15s, transform 0.1s; }
+  .pill-btn:hover { background: #2C3147; }
   .pill-btn.on { border-color: #00C853; color: #00C853; }
   .pill-btn.orange { background: #FF5500; border-color: #FF5500; color: #fff; font-weight: 600; }
+  .pill-btn.orange:hover { background: #ff6a1a; }
+  .pill-btn.has-media { background: linear-gradient(135deg, #FF5500, #E11D48); border-color: #FF7A33; color: #fff; font-weight: 700; box-shadow: 0 0 14px rgba(255,85,0,0.45); }
   .content-area { flex: 1; position: relative; }
   webview { position: absolute; inset: 0; width: 100%; height: 100%; border: none; }
   .home-dash { position: absolute; inset: 0; background: #0F111A; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; z-index: 5; }
@@ -30,13 +34,85 @@
   .stat h2 { font-size: 26px; color: #FF5500; }
   .stat p { font-size: 12px; color: #9AA3B2; margin-top: 4px; }
   .quick-grid { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 50; }
-  .modal { background: #181B28; border: 1px solid #2C3147; border-radius: 16px; width: 480px; max-height: 80vh; overflow-y: auto; padding: 20px; }
-  .modal h3 { margin-bottom: 12px; color: #FF5500; }
-  .dl-item { background: #222638; padding: 12px; border-radius: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+  /* 1DM-Style Floating Video Grabber Bubble */
+  .video-fab {
+    position: fixed;
+    right: 26px;
+    bottom: 26px;
+    z-index: 40;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #FF5500, #E11D48);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.22);
+    box-shadow: 0 10px 28px rgba(255,85,0,0.45), 0 4px 12px rgba(0,0,0,0.5);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+    animation: fabSlideUp 0.25s ease-out, fabPulse 2.2s infinite;
+  }
+  .video-fab:hover { transform: translateY(-2px) scale(1.03); }
+  .video-fab .fab-count {
+    background: #0F111A;
+    color: #FF8A4C;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  @keyframes fabSlideUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fabPulse {
+    0%, 100% { box-shadow: 0 10px 28px rgba(255,85,0,0.45), 0 0 0 0 rgba(255,85,0,0.55); }
+    50% { box-shadow: 0 10px 28px rgba(255,85,0,0.55), 0 0 0 10px rgba(255,85,0,0); }
+  }
+
+  /* Professional Modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(6,8,15,0.72); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; z-index: 60; }
+  .modal { background: #141724; border: 1px solid #2C3147; border-radius: 18px; width: 620px; max-width: 92vw; max-height: 84vh; overflow-y: auto; padding: 22px; box-shadow: 0 24px 64px rgba(0,0,0,0.65); }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 10px; }
+  .modal-header h3 { color: #F8FAFC; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+  .modal-sub { color: #94A3B8; font-size: 12px; margin-bottom: 12px; }
+  .close-x { background: #222638; border: 1px solid #334155; color: #CBD5E1; width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+  .close-x:hover { background: #334155; color: #fff; }
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+  .filter-chip { background: #1E2235; border: 1px solid #2C3147; color: #CBD5E1; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .filter-chip.active { background: #FF5500; border-color: #FF5500; color: #fff; }
+  .media-card { background: #1C2032; border: 1px solid #2C3147; padding: 12px 14px; border-radius: 12px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; transition: border-color 0.15s; }
+  .media-card:hover { border-color: #FF5500; }
+  .q-badge {
+    min-width: 74px;
+    text-align: center;
+    padding: 7px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    background: #2C3147;
+    color: #F8FAFC;
+    text-transform: uppercase;
+  }
+  .q-badge.uhd { background: linear-gradient(135deg, #7C3AED, #EC4899); color: #fff; }
+  .q-badge.fhd { background: linear-gradient(135deg, #0284C7, #2563EB); color: #fff; }
+  .q-badge.hd { background: linear-gradient(135deg, #059669, #10B981); color: #fff; }
+  .q-badge.hls { background: linear-gradient(135deg, #D97706, #F59E0B); color: #0F172A; }
+  .q-badge.audio { background: linear-gradient(135deg, #4F46E5, #6366F1); color: #fff; }
+  .media-info { flex: 1; overflow: hidden; }
+  .media-title { font-size: 13px; font-weight: 600; color: #F1F5F9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .media-meta { font-size: 11px; color: #94A3B8; margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .media-actions { display: flex; gap: 6px; }
+  .dl-item { background: #1C2032; border: 1px solid #2C3147; padding: 12px 14px; border-radius: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .dl-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .dl-info { flex: 1; overflow: hidden; }
   .dl-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dl-status { font-size: 11px; color: #00C853; margin-top: 4px; }
+  .prog-track { width: 100%; height: 6px; background: #0F111A; border-radius: 999px; overflow: hidden; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, #FF5500, #00C853); transition: width 0.25s; }
+  .empty-state { text-align: center; padding: 28px 16px; color: #94A3B8; font-size: 13px; background: #1C2032; border: 1px dashed #334155; border-radius: 12px; }
+  .toast { position: fixed; top: 58px; right: 18px; background: #0F172A; border: 1px solid #10B981; color: #F8FAFC; padding: 10px 16px; border-radius: 10px; font-size: 12px; font-weight: 600; z-index: 80; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
 </style>
 </head>
 <body>
@@ -56,7 +132,7 @@
       <span>🔒</span>
       <input id="urlInput" placeholder="Search privately or enter URL..." onkeydown="if(event.key==='Enter') navigate(this.value)">
     </div>
-    <button class="pill-btn orange" id="btnYtDl" style="display:none" onclick="openYtDownloader()">⬇ Download YT</button>
+    <button class="pill-btn" id="btnMediaGrab" onclick="openMediaGrabber()" title="1DM-Style Video &amp; Audio Grabber">⬇ Videos <span class="badge badge-dark" id="mediaBadge">0</span></button>
     <button class="pill-btn" onclick="openDownloadsModal()">⬇ Downloads</button>
     <button class="pill-btn" onclick="toggleReadingMode()">📖 Read</button>
     <button class="pill-btn" onclick="printPage()">🖨 Print/PDF</button>
@@ -68,9 +144,9 @@
     <div class="home-dash" id="homeDash">
       <img src="assets/icon.png" alt="Shersha Browser">
       <h1>Shersha Browser Desktop</h1>
-      <p style="color:#FF5500;font-size:13px;">Private • 8x Parallel Downloader • 4K/8K YouTube • Ad-Free</p>
+      <p style="color:#FF5500;font-size:13px;">Private • 1DM-Style Video Grabber • HLS / 4K / 8K Quality Picker • 8x Turbo Downloader</p>
       <div class="stats-row">
-        <div class="stat"><h2 id="stAds">0</h2><p>Ads & Trackers</p></div>
+        <div class="stat"><h2 id="stAds">0</h2><p>Ads &amp; Trackers</p></div>
         <div class="stat"><h2 id="stHttps" style="color:#00C853">0</h2><p>HTTPS Upgrades</p></div>
         <div class="stat"><h2 id="stSaved" style="color:#7C4DFF">0 MB</h2><p>Data Saved</p></div>
       </div>
@@ -84,16 +160,91 @@
     </div>
   </div>
 
-  <!-- Downloads / YT Quality / Settings Modal -->
+  <!-- 1DM-Style Floating Video Download Bubble -->
+  <button class="video-fab" id="videoFab" onclick="openMediaGrabber()" title="Download Detected Videos / Select Quality">
+    <span>⬇ Download Video</span>
+    <span class="fab-count" id="fabCount">0</span>
+  </button>
+
+  <!-- Modal -->
   <div class="modal-bg" id="modalBg" onclick="if(event.target===this) closeModal()">
     <div class="modal" id="modalBody"></div>
   </div>
+
+  <div class="toast" id="toast"></div>
 
 <script>
   let tabs = [];
   let activeId = null;
   let currentDownloads = [];
+  let mediaByWc = new Map();
+  let modalFilter = 'all';
+  let modalMode = '';
+  let cachedYtStreams = [];
+  let cachedYtUrl = '';
   let appSettings = { shieldsEnabled: true, httpsOnly: true, vpnProxyMode: false, searchEngine: 'brave', adsBlocked: 0, httpsUpgrades: 0 };
+
+  const DOM_VIDEO_SCAN_JS = `(function(){
+    try {
+      const out = [];
+      const seen = new Set();
+      function push(u, w, h) {
+        if (!u || !/^https?:\\/\\//i.test(u)) return;
+        if (seen.has(u)) return;
+        seen.add(u);
+        out.push({ url: u, width: Number(w) || 0, height: Number(h) || 0 });
+      }
+      document.querySelectorAll('video').forEach(v => {
+        push(v.currentSrc || v.src, v.videoWidth, v.videoHeight);
+        v.querySelectorAll('source').forEach(s => push(s.src, v.videoWidth, v.videoHeight));
+      });
+      document.querySelectorAll('audio').forEach(a => {
+        push(a.currentSrc || a.src, 0, 0);
+        a.querySelectorAll('source').forEach(s => push(s.src, 0, 0));
+      });
+      return { pageTitle: document.title || '', referer: location.href || '', items: out };
+    } catch (e) {
+      return { pageTitle: '', referer: '', items: [] };
+    }
+  })();`;
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2400);
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function formatBytes(b) {
+    const n = Number(b) || 0;
+    if (n <= 0) return '';
+    if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB';
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+    return Math.max(1, Math.round(n / 1024)) + ' KB';
+  }
+
+  function activeTab() {
+    return tabs.find(t => t.id === activeId);
+  }
+
+  function activeWv() {
+    return activeTab()?.wv;
+  }
+
+  function activeWcId() {
+    const wv = activeWv();
+    if (!wv || typeof wv.getWebContentsId !== 'function') return null;
+    try { return wv.getWebContentsId(); } catch (_) { return null; }
+  }
+
+  function isYouTubeWatch(url) {
+    return /(youtube\.com\/watch|youtube\.com\/shorts\/|youtu\.be\/)/i.test(String(url || ''));
+  }
 
   function createTab(initialUrl = '') {
     const id = 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
@@ -104,9 +255,14 @@
     wv.style.zIndex = '1';
     document.getElementById('contentArea').appendChild(wv);
 
-    const tab = { id, wv, title: 'New Private Tab', url: '', isHome: !initialUrl };
+    const tab = { id, wv, wcId: null, title: 'New Private Tab', url: '', isHome: !initialUrl };
     tabs.push(tab);
 
+    wv.addEventListener('dom-ready', () => {
+      try { tab.wcId = wv.getWebContentsId(); } catch (_) {}
+      refreshMediaIndicators();
+      scanTabForVideos(tab);
+    });
     wv.addEventListener('did-navigate', (e) => updateTabUrl(tab, e.url));
     wv.addEventListener('did-navigate-in-page', (e) => updateTabUrl(tab, e.url));
     wv.addEventListener('page-title-updated', (e) => { tab.title = e.title; renderTabs(); });
@@ -114,18 +270,81 @@
       if (appSettings.shieldsEnabled) {
         wv.executeJavaScript(`setInterval(()=>{const s=document.querySelector('.ytp-ad-skip-button,.ytp-skip-ad-button');if(s)s.click();const a=document.querySelector('.ad-showing video');if(a){a.muted=true;a.playbackRate=16;}},600);`).catch(()=>{});
       }
+      scanTabForVideos(tab);
     });
 
     switchTab(id);
     if (initialUrl) navigate(initialUrl);
   }
 
+  async function scanTabForVideos(tab) {
+    if (!tab || tab.isHome || !tab.wv) return;
+    try {
+      const wcId = tab.wcId || (typeof tab.wv.getWebContentsId === 'function' ? tab.wv.getWebContentsId() : null);
+      if (!wcId) return;
+      tab.wcId = wcId;
+      const res = await tab.wv.executeJavaScript(DOM_VIDEO_SCAN_JS);
+      if (res && Array.isArray(res.items) && res.items.length > 0) {
+        await window.shershaAPI.reportDetectedMedia({
+          wcId,
+          pageTitle: res.pageTitle || tab.title,
+          referer: res.referer || tab.url,
+          items: res.items
+        });
+      }
+    } catch (_) {}
+  }
+
+  setInterval(() => {
+    const t = activeTab();
+    if (t && !t.isHome && t.url && !isYouTubeWatch(t.url)) {
+      scanTabForVideos(t);
+    }
+  }, 3500);
+
   function updateTabUrl(tab, url) {
     tab.url = url;
+    if (url !== cachedYtUrl && isYouTubeWatch(url)) {
+      cachedYtStreams = [];
+      cachedYtUrl = '';
+    }
     if (tab.id === activeId) {
       document.getElementById('urlInput').value = url;
-      const isYt = url.includes('youtube.com/watch') || url.includes('youtube.com/shorts/');
-      document.getElementById('btnYtDl').style.display = isYt ? 'inline-block' : 'none';
+      refreshMediaIndicators();
+    }
+  }
+
+  function refreshMediaIndicators() {
+    const t = activeTab();
+    const btn = document.getElementById('btnMediaGrab');
+    const badge = document.getElementById('mediaBadge');
+    const fab = document.getElementById('videoFab');
+    const fabCount = document.getElementById('fabCount');
+
+    if (!t || t.isHome) {
+      btn.classList.remove('has-media');
+      badge.textContent = '0';
+      badge.className = 'badge badge-dark';
+      fab.style.display = 'none';
+      return;
+    }
+
+    const ytActive = isYouTubeWatch(t.url);
+    const items = (t.wcId && mediaByWc.get(t.wcId)) ? mediaByWc.get(t.wcId) : [];
+    const totalCount = ytActive ? Math.max(items.length, cachedYtStreams.length || 1) : items.length;
+
+    badge.textContent = ytActive && !cachedYtStreams.length && !items.length ? 'YT' : String(totalCount);
+    if (totalCount > 0) {
+      btn.classList.add('has-media');
+      badge.className = 'badge';
+      badge.style.background = '#0F111A';
+      fab.style.display = 'flex';
+      fabCount.textContent = ytActive && !cachedYtStreams.length && !items.length ? 'HD/4K' : String(totalCount);
+    } else {
+      btn.classList.remove('has-media');
+      badge.className = 'badge badge-dark';
+      badge.style.background = '';
+      fab.style.display = 'none';
     }
   }
 
@@ -137,10 +356,10 @@
       t.wv.style.pointerEvents = show ? 'auto' : 'none';
       t.wv.style.zIndex = show ? '2' : '1';
     });
-    const cur = tabs.find(t => t.id === id);
+    const cur = activeTab();
     document.getElementById('homeDash').style.display = cur?.isHome ? 'flex' : 'none';
     document.getElementById('urlInput').value = cur?.isHome ? '' : (cur?.url || '');
-    updateTabUrl(cur, cur?.url || '');
+    refreshMediaIndicators();
     renderTabs();
   }
 
@@ -148,6 +367,8 @@
     e.stopPropagation();
     if (tabs.length === 1) { showHome(); return; }
     const idx = tabs.findIndex(t => t.id === id);
+    const wcId = tabs[idx].wcId;
+    if (wcId) mediaByWc.delete(wcId);
     tabs[idx].wv.remove();
     tabs.splice(idx, 1);
     if (activeId === id) switchTab(tabs[Math.max(0, idx - 1)].id);
@@ -162,17 +383,16 @@
       const el = document.createElement('div');
       el.className = 'tab-pill' + (t.id === activeId ? ' active' : '');
       el.onclick = () => switchTab(t.id);
-      el.innerHTML = `<span>🛡 ${t.title}</span><button class="tab-close" onclick="closeTab('${t.id}', event)">✕</button>`;
+      el.innerHTML = `<span>🛡 ${escapeHtml(t.title)}</span><button class="tab-close" onclick="closeTab('${t.id}', event)">✕</button>`;
       strip.appendChild(el);
     });
     strip.appendChild(addBtn);
   }
 
-  function activeWv() { return tabs.find(t => t.id === activeId)?.wv; }
-  function showHome() { const t = tabs.find(x => x.id === activeId); if (t) { t.isHome = true; switchTab(t.id); } }
+  function showHome() { const t = activeTab(); if (t) { t.isHome = true; switchTab(t.id); } }
 
   function navigate(raw) {
-    const t = tabs.find(x => x.id === activeId);
+    const t = activeTab();
     if (!t || !raw.trim()) return;
     let u = raw.trim();
     if (!u.includes(' ') && u.includes('.')) {
@@ -194,44 +414,204 @@
     }
   }
 
-  async function openYtDownloader() {
-    const t = tabs.find(x => x.id === activeId);
-    if (!t) return;
-    const u = new URL(t.url);
-    const vid = u.searchParams.get('v') || u.pathname.split('/').pop();
-    openModal('<h3>Fetching 8K / 4K / HD Qualities…</h3><p style="color:#9AA3B2">Connecting to YouTube streams…</p>');
-    const streams = await window.shershaAPI.fetchYouTubeStreams(vid);
-    if (!streams.length) {
-      openModal('<h3>YouTube Download</h3><p>Could not extract streams for this video.</p>');
-      return;
-    }
-    const html = streams.map((s, i) => `
-      <div class="dl-item">
-        <div class="dl-info"><div class="dl-title">${s.quality}</div><div class="dl-status">.${s.ext.toUpperCase()} • 8x Parallel Turbo</div></div>
-        <button class="pill-btn orange" onclick="dlYt(${i})">Download</button>
-      </div>
-    `).join('');
-    window._ytStreams = streams;
-    openModal(`<h3>Select Video / Audio Quality</h3>${html}`);
+  function badgeClassFor(item) {
+    const q = String(item.quality || '').toUpperCase();
+    if (item.category === 'audio') return 'audio';
+    if (q.includes('8K') || q.includes('4K') || q.includes('2K')) return 'uhd';
+    if (q.includes('1080')) return 'fhd';
+    if (q.includes('720')) return 'hd';
+    if (item.isHls) return 'hls';
+    return '';
   }
 
-  function dlYt(idx) {
-    const s = window._ytStreams[idx];
-    const t = tabs.find(x => x.id === activeId);
-    const safe = (t?.title || 'Shersha_Video').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 36);
-    window.shershaAPI.startDownload({ url: s.url, filename: `${safe}.${s.ext}`, userAgent: s.userAgent });
+  function shortBadgeText(item) {
+    const q = String(item.quality || '');
+    if (item.category === 'audio') return 'AUDIO';
+    if (/8K/i.test(q)) return '8K UHD';
+    if (/4K/i.test(q)) return '4K UHD';
+    if (/2K/i.test(q)) return '2K QHD';
+    const pm = q.match(/(\d{3,4}p)/i);
+    if (pm) return pm[1].toUpperCase();
+    if (item.isHls) return 'HLS';
+    return (item.ext || 'MP4').toUpperCase();
+  }
+
+  async function openMediaGrabber() {
+    const t = activeTab();
+    if (!t || t.isHome) {
+      openModal(`<div class="modal-header"><h3>⬇ Shersha Video Grabber</h3><button class="close-x" onclick="closeModal()">✕</button></div><div class="empty-state">Pehle koi website open karke video play karo. Video play hote hi yaha saari qualities automatically aa jayengi.</div>`);
+      return;
+    }
+
+    modalMode = 'media';
+    const ytActive = isYouTubeWatch(t.url);
+    if (ytActive && cachedYtUrl !== t.url) {
+      openModal(`<div class="modal-header"><h3>⬇ Fetching Video Qualities…</h3><button class="close-x" onclick="closeModal()">✕</button></div><div class="empty-state">Extracting 8K / 4K / 1080p / 720p / Audio streams…</div>`);
+      try {
+        const u = new URL(t.url);
+        const vid = u.searchParams.get('v') || u.pathname.split('/').pop();
+        const streams = await window.shershaAPI.fetchYouTubeStreams(vid);
+        cachedYtUrl = t.url;
+        cachedYtStreams = (streams || []).map((s, idx) => ({
+          id: 'yt_' + idx,
+          url: s.url,
+          title: t.title || 'YouTube Video',
+          quality: s.quality,
+          ext: s.ext,
+          category: s.category || (s.ext === 'm4a' ? 'audio' : 'video'),
+          isHls: false,
+          sizeBytes: s.sizeBytes || 0,
+          userAgent: s.userAgent,
+          referer: 'https://www.youtube.com/'
+        }));
+      } catch (_) {
+        cachedYtStreams = [];
+      }
+      refreshMediaIndicators();
+    } else if (t.wcId) {
+      const fresh = await window.shershaAPI.getDetectedMedia(t.wcId);
+      mediaByWc.set(t.wcId, fresh || []);
+    }
+
+    renderMediaModal();
+  }
+
+  function setMediaFilter(f) {
+    modalFilter = f;
+    renderMediaModal();
+  }
+
+  function renderMediaModal() {
+    const t = activeTab();
+    if (!t) return;
+    const sniffed = (t.wcId && mediaByWc.get(t.wcId)) ? mediaByWc.get(t.wcId) : [];
+    const combined = isYouTubeWatch(t.url) ? [...cachedYtStreams, ...sniffed] : sniffed;
+
+    const filtered = combined.filter(item => {
+      if (modalFilter === 'all') return true;
+      if (modalFilter === 'hls') return !!item.isHls;
+      if (modalFilter === 'video') return item.category !== 'audio' && !item.isHls;
+      if (modalFilter === 'audio') return item.category === 'audio';
+      return true;
+    });
+
+    let hostLabel = '';
+    try { hostLabel = new URL(t.url).hostname; } catch (_) {}
+
+    window._activeMediaList = filtered;
+
+    const cards = filtered.length ? filtered.map((item, i) => {
+      const sizeTxt = formatBytes(item.sizeBytes);
+      const bwTxt = item.bandwidth ? `${(item.bandwidth / 1000000).toFixed(1)} Mbps` : '';
+      const modeTxt = item.isHls ? 'HLS 4x Segment Merge (.TS)' : `8x Parallel Turbo (.${(item.ext || 'mp4').toUpperCase()})`;
+      return `
+        <div class="media-card">
+          <div class="q-badge ${badgeClassFor(item)}">${escapeHtml(shortBadgeText(item))}</div>
+          <div class="media-info">
+            <div class="media-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title || 'Detected Media')}</div>
+            <div class="media-meta">
+              <span>${escapeHtml(item.quality || 'Auto')}</span>
+              ${sizeTxt ? `<span>• ${escapeHtml(sizeTxt)}</span>` : ''}
+              ${bwTxt ? `<span>• ${escapeHtml(bwTxt)}</span>` : ''}
+              <span style="color:#00C853;">• ${escapeHtml(modeTxt)}</span>
+            </div>
+          </div>
+          <div class="media-actions">
+            <button class="pill-btn" onclick="copyMediaLink(${i})" title="Copy Direct URL">Copy</button>
+            <button class="pill-btn orange" onclick="downloadMediaItem(${i})">⬇ Download</button>
+          </div>
+        </div>
+      `;
+    }).join('') : `<div class="empty-state">Is filter me abhi koi video/audio stream nahi mila.<br><span style="font-size:11px;color:#64748B;display:block;margin-top:6px;">Video ko webpage par Play karo — stream load hote hi yaha turant list me aa jayega. (DRM protected sites supported nahi hain.)</span></div>`;
+
+    openModal(`
+      <div class="modal-header">
+        <h3>⬇ Detected Media &amp; Qualities <span class="badge">${combined.length}</span></h3>
+        <button class="close-x" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-sub">${escapeHtml(hostLabel || t.title || 'Current Tab')} — Quality choose karo aur direct Download shuru karo</div>
+      <div class="filter-bar">
+        <button class="filter-chip ${modalFilter==='all'?'active':''}" onclick="setMediaFilter('all')">All (${combined.length})</button>
+        <button class="filter-chip ${modalFilter==='video'?'active':''}" onclick="setMediaFilter('video')">Video</button>
+        <button class="filter-chip ${modalFilter==='hls'?'active':''}" onclick="setMediaFilter('hls')">HLS Qualities</button>
+        <button class="filter-chip ${modalFilter==='audio'?'active':''}" onclick="setMediaFilter('audio')">Audio</button>
+        <div style="flex:1"></div>
+        <button class="pill-btn" onclick="rescanActiveTab()">↻ Rescan</button>
+        <button class="pill-btn" onclick="clearActiveMedia()">Clear</button>
+      </div>
+      ${cards}
+    `);
+  }
+
+  async function rescanActiveTab() {
+    const t = activeTab();
+    if (!t) return;
+    await scanTabForVideos(t);
+    setTimeout(() => { if (modalMode === 'media') renderMediaModal(); }, 400);
+    showToast('Scanning page for videos…');
+  }
+
+  async function clearActiveMedia() {
+    const t = activeTab();
+    if (!t || !t.wcId) return;
+    await window.shershaAPI.clearDetectedMedia(t.wcId);
+    mediaByWc.set(t.wcId, []);
+    refreshMediaIndicators();
+    renderMediaModal();
+  }
+
+  async function copyMediaLink(idx) {
+    const item = (window._activeMediaList || [])[idx];
+    if (!item) return;
+    await window.shershaAPI.copyText(item.url);
+    showToast('Stream URL copied!');
+  }
+
+  function downloadMediaItem(idx) {
+    const item = (window._activeMediaList || [])[idx];
+    if (!item) return;
+    const ext = item.isHls ? 'ts' : (item.ext || 'mp4');
+    const cleanBase = String(item.title || 'Shersha_Video').replace(/[^a-zA-Z0-9._ -]/g, '_').trim().slice(0, 46) || 'Shersha_Video';
+    const qTag = String(item.quality || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 14);
+    const filename = `${cleanBase}${qTag ? '_' + qTag : ''}.${ext}`;
+    window.shershaAPI.startDownload({
+      url: item.url,
+      filename,
+      userAgent: item.userAgent,
+      referer: item.referer || activeTab()?.url || '',
+      isHls: !!item.isHls
+    });
+    showToast(`Downloading: ${filename}`);
     openDownloadsModal();
   }
 
   function openDownloadsModal() {
+    modalMode = 'downloads';
     const html = currentDownloads.length ? currentDownloads.map(d => `
       <div class="dl-item">
-        <div class="dl-info"><div class="dl-title">${d.title}</div><div class="dl-status">${d.status}</div></div>
-        ${!d.isDone ? `<button class="pill-btn" onclick="window.shershaAPI.${d.isPaused ? 'resumeDownload' : 'pauseDownload'}('${d.id}')">${d.isPaused ? 'Resume' : 'Pause'}</button>` : ''}
-        <button class="pill-btn" onclick="window.shershaAPI.openFile('${d.filePath.replace(/\\/g, '\\\\')}')">Open</button>
+        <div class="dl-row">
+          <div class="dl-info">
+            <div class="dl-title">${escapeHtml(d.title)}</div>
+            <div class="dl-status">${escapeHtml(d.status)}</div>
+          </div>
+          ${!d.isDone ? `<button class="pill-btn" onclick="window.shershaAPI.${d.isPaused ? 'resumeDownload' : 'pauseDownload'}('${d.id}')">${d.isPaused ? 'Resume' : 'Pause'}</button>` : ''}
+          <button class="pill-btn" onclick="window.shershaAPI.openFile('${d.filePath.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">Open</button>
+        </div>
+        <div class="prog-track"><div class="prog-fill" style="width:${Number(d.progress || 0)}%"></div></div>
       </div>
-    `).join('') : '<p style="color:#9AA3B2">No downloads yet.</p>';
-    openModal(`<h3>Downloads (${currentDownloads.length})</h3>${html}<button class="pill-btn orange" style="width:100%;margin-top:8px" onclick="window.shershaAPI.openDownloadsFolder()">Open Downloads Folder</button>`);
+    `).join('') : '<div class="empty-state">No downloads yet.</div>';
+
+    openModal(`
+      <div class="modal-header">
+        <h3>⬇ Downloads (${currentDownloads.length})</h3>
+        <button class="close-x" onclick="closeModal()">✕</button>
+      </div>
+      ${html}
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button class="pill-btn orange" style="flex:1" onclick="window.shershaAPI.openDownloadsFolder()">Open Downloads Folder</button>
+        <button class="pill-btn" onclick="window.shershaAPI.clearCompletedDownloads()">Clear Done</button>
+      </div>
+    `);
   }
 
   function toggleReadingMode() {
@@ -239,7 +619,7 @@
   }
 
   function printPage() {
-    const t = tabs.find(x => x.id === activeId);
+    const t = activeTab();
     window.shershaAPI.printPdf(t?.title || 'Shersha_Page');
   }
 
@@ -268,27 +648,33 @@
 
   async function shredData() {
     await window.shershaAPI.shredData();
+    mediaByWc.clear();
+    refreshMediaIndicators();
     showHome();
   }
 
   function openSettingsModal() {
+    modalMode = 'settings';
     openModal(`
-      <h3>Shersha Settings</h3>
-      <div class="dl-item"><span>Default Search Engine</span>
-        <select onchange="appSettings.searchEngine=this.value;window.shershaAPI.updateSettings(appSettings)" style="background:#0F111A;color:#fff;padding:6px;border-radius:6px">
+      <div class="modal-header">
+        <h3>⚙ Shersha Settings</h3>
+        <button class="close-x" onclick="closeModal()">✕</button>
+      </div>
+      <div class="dl-item"><div class="dl-row"><span>Default Search Engine</span>
+        <select onchange="appSettings.searchEngine=this.value;window.shershaAPI.updateSettings(appSettings)" style="background:#0F111A;color:#fff;padding:6px;border-radius:6px;border:1px solid #334155">
           <option value="brave" ${appSettings.searchEngine==='brave'?'selected':''}>Brave Search</option>
           <option value="duckduckgo" ${appSettings.searchEngine==='duckduckgo'?'selected':''}>DuckDuckGo</option>
           <option value="google" ${appSettings.searchEngine==='google'?'selected':''}>Google</option>
         </select>
-      </div>
-      <div class="dl-item"><span>HTTPS-Only Mode</span><input type="checkbox" ${appSettings.httpsOnly?'checked':''} onchange="appSettings.httpsOnly=this.checked;window.shershaAPI.updateSettings(appSettings)"></div>
-      <div class="dl-item"><span>Ad & Tracker Shields</span><input type="checkbox" ${appSettings.shieldsEnabled?'checked':''} onchange="toggleShields()"></div>
-      <div class="dl-item"><span>Unlock Right-Click & Copy (Portals)</span><input type="checkbox" ${appSettings.unlockRightClickCopy!==false?'checked':''} onchange="toggleUnlockCopy()"></div>
+      </div></div>
+      <div class="dl-item"><div class="dl-row"><span>HTTPS-Only Mode</span><input type="checkbox" ${appSettings.httpsOnly?'checked':''} onchange="appSettings.httpsOnly=this.checked;window.shershaAPI.updateSettings(appSettings)"></div></div>
+      <div class="dl-item"><div class="dl-row"><span>Ad &amp; Tracker Shields</span><input type="checkbox" ${appSettings.shieldsEnabled?'checked':''} onchange="toggleShields()"></div></div>
+      <div class="dl-item"><div class="dl-row"><span>Unlock Right-Click &amp; Copy (Portals)</span><input type="checkbox" ${appSettings.unlockRightClickCopy!==false?'checked':''} onchange="toggleUnlockCopy()"></div></div>
     `);
   }
 
   function openModal(html) { document.getElementById('modalBody').innerHTML = html; document.getElementById('modalBg').style.display = 'flex'; }
-  function closeModal() { document.getElementById('modalBg').style.display = 'none'; }
+  function closeModal() { modalMode = ''; document.getElementById('modalBg').style.display = 'none'; }
 
   window.shershaAPI.onStats(s => {
     appSettings = s;
@@ -299,8 +685,19 @@
   });
   window.shershaAPI.onDownloads(list => {
     currentDownloads = list;
-    if (document.getElementById('modalBg').style.display === 'flex' && document.getElementById('modalBody').innerHTML.includes('Downloads (')) {
+    if (document.getElementById('modalBg').style.display === 'flex' && modalMode === 'downloads') {
       openDownloadsModal();
+    }
+  });
+  window.shershaAPI.onMediaDetected(payload => {
+    if (!payload || !payload.wcId) return;
+    mediaByWc.set(payload.wcId, payload.items || []);
+    const t = activeTab();
+    if (t && t.wcId === payload.wcId) {
+      refreshMediaIndicators();
+      if (document.getElementById('modalBg').style.display === 'flex' && modalMode === 'media') {
+        renderMediaModal();
+      }
     }
   });
   window.shershaAPI.onOpenNewTab(url => createTab(url));

@@ -1,14 +1,14 @@
-const { app, BrowserWindow, ipcMain, session, dialog, Menu, shell, Tray } = require('electron');
+const { app, BrowserWindow, ipcMain, session, dialog, Menu, shell, Tray, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const http = require('http');
-const https = require('https');
 const { URL } = require('url');
 
 let mainWindow;
 let tray = null;
 const downloadsMap = new Map();
 const pauseFlags = new Map();
+const detectedMediaByWc = new Map();
+const hlsInspectedUrls = new Set();
 
 const BLOCKED_HOSTS = [
   'doubleclick.net', 'adservice.google.com', 'googlesyndication.com',
@@ -20,6 +20,13 @@ const BLOCKED_HOSTS = [
   'hotjar.com', 'mixpanel.com', 'appsflyer.com', 'propellerads.com',
   'popads.net', 'adsterra.com', '2mdn.net', 'doubleverify.com'
 ];
+
+const VIDEO_EXT_RE = /\.(mp4|webm|mkv|mov|m4v|avi|flv)(\?|$|#)/i;
+const AUDIO_EXT_RE = /\.(mp3|m4a|aac|ogg|opus|wav)(\?|$|#)/i;
+const HLS_EXT_RE = /\.(m3u8)(\?|$|#)/i;
+const DASH_EXT_RE = /\.(mpd)(\?|$|#)/i;
+const SKIP_SEG_RE = /\.(ts|m4s|cmfv|cmfa)(\?|$|#)/i;
+const DRM_KEY_RE = /(SAMPLE-AES|cbcs|widevine|fairplay|playready|com\.apple\.streamingkeydelivery)/i;
 
 let settings = {
   shieldsEnabled: true,
@@ -54,6 +61,184 @@ function createWindow() {
   setupPrivacyEngine();
 }
 
+function getHeader(headers, name) {
+  if (!headers) return '';
+  const target = name.toLowerCase();
+  for (const k of Object.keys(headers)) {
+    if (k.toLowerCase() === target) {
+      const v = headers[k];
+      return Array.isArray(v) ? (v[0] || '') : String(v || '');
+    }
+  }
+  return '';
+}
+
+function qualityFromHeight(h, fallback = '') {
+  const n = Number(h) || 0;
+  if (n >= 4320) return `8K UHD (${n}p)`;
+  if (n >= 2160) return `4K UHD (${n}p)`;
+  if (n >= 1440) return `2K QHD (${n}p)`;
+  if (n >= 1080) return `Full HD (${n}p)`;
+  if (n >= 720) return `HD (${n}p)`;
+  if (n >= 480) return `SD (${n}p)`;
+  if (n >= 360) return `${n}p`;
+  if (n >= 240) return `${n}p`;
+  if (n > 0) return `${n}p`;
+  return fallback || 'Auto';
+}
+
+function inferQualityFromUrl(urlStr) {
+  const m = String(urlStr || '').match(/(?:^|[^0-9])(4320|2160|1440|1080|720|540|480|360|240|144)p?(?:[^0-9]|$)/i);
+  if (m && m[1]) return qualityFromHeight(Number(m[1]));
+  if (/4k|uhd/i.test(urlStr)) return '4K UHD';
+  if (/fhd|fullhd/i.test(urlStr)) return 'Full HD (1080p)';
+  if (/hd/i.test(urlStr)) return 'HD';
+  return 'Auto';
+}
+
+function heightScore(item) {
+  const m = String(item.quality || '').match(/(\d{3,4})p/);
+  if (m) return Number(m[1]);
+  if (/8K/i.test(item.quality)) return 4320;
+  if (/4K/i.test(item.quality)) return 2160;
+  if (/2K/i.test(item.quality)) return 1440;
+  return Number(item.sizeBytes || 0) > 0 ? 10 : 0;
+}
+
+function cleanMediaTitle(urlStr, pageTitle, ext, quality) {
+  try {
+    const parsed = new URL(urlStr);
+    let base = path.basename(parsed.pathname || '').replace(/\.[^.]+$/, '');
+    base = decodeURIComponent(base).replace(/[^a-zA-Z0-9._ -]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!base || base.length < 4 || /^(index|master|playlist|video|stream|media|chunklist|manifest|playback)$/i.test(base)) {
+      base = (pageTitle || 'Shersha Video').replace(/[^a-zA-Z0-9._ -]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+    }
+    if (!base) base = 'Shersha_Video';
+    return base.slice(0, 64);
+  } catch (_) {
+    return (pageTitle || `Shersha_${quality || 'Media'}.${ext || 'mp4'}`).slice(0, 64);
+  }
+}
+
+function addDetectedMedia(wcId, item) {
+  if (!wcId || !item || !item.url) return;
+  if (!/^https?:\/\//i.test(item.url)) return;
+  if (item.url.includes('googlevideo.com/videoplayback')) return; // Handled cleanly by YouTube InnerTube extractor
+
+  let list = detectedMediaByWc.get(wcId) || [];
+  const normUrl = item.url.split('#')[0];
+  const existing = list.find(x => x.url === normUrl);
+  if (existing) {
+    if ((!existing.sizeBytes || existing.sizeBytes === 0) && item.sizeBytes > 0) existing.sizeBytes = item.sizeBytes;
+    if ((existing.quality === 'Auto' || !existing.quality) && item.quality && item.quality !== 'Auto') existing.quality = item.quality;
+    if (item.height && !existing.height) existing.height = item.height;
+    if (item.bandwidth && !existing.bandwidth) existing.bandwidth = item.bandwidth;
+  } else {
+    item.url = normUrl;
+    item.id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    item.detectedAt = Date.now();
+    list.push(item);
+    if (list.length > 60) {
+      list = list.slice(list.length - 60);
+    }
+  }
+
+  list.sort((a, b) => {
+    const typeRank = (x) => (x.category === 'audio' ? 0 : x.isHls ? 2 : 1);
+    if (typeRank(b) !== typeRank(a)) return typeRank(b) - typeRank(a);
+    const hs = heightScore(b) - heightScore(a);
+    if (hs !== 0) return hs;
+    return (b.sizeBytes || 0) - (a.sizeBytes || 0);
+  });
+
+  detectedMediaByWc.set(wcId, list);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('media-detected', { wcId, count: list.length, items: list });
+  }
+}
+
+async function inspectHlsManifest(wcId, manifestUrl, meta) {
+  const key = `${wcId}:${manifestUrl}`;
+  if (hlsInspectedUrls.has(key)) return;
+  hlsInspectedUrls.add(key);
+
+  try {
+    const headers = { 'User-Agent': meta.userAgent || 'Mozilla/5.0' };
+    if (meta.referer) headers['Referer'] = meta.referer;
+    const res = await fetch(manifestUrl, { headers, redirect: 'follow' });
+    if (!res.ok) return;
+    const text = await res.text();
+    if (!text.includes('#EXTM3U')) return;
+
+    // Skip DRM-encrypted playlists cleanly
+    if (DRM_KEY_RE.test(text)) {
+      return;
+    }
+
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const isMaster = lines.some(l => l.startsWith('#EXT-X-STREAM-INF:'));
+
+    if (isMaster) {
+      let foundVariants = 0;
+      for (let i = 0; i < lines.length; i++) {
+        if (lines[i].startsWith('#EXT-X-STREAM-INF:')) {
+          const info = lines[i];
+          let nextUrl = '';
+          for (let j = i + 1; j < lines.length; j++) {
+            if (!lines[j].startsWith('#')) { nextUrl = lines[j]; break; }
+          }
+          if (!nextUrl) continue;
+          const absUrl = new URL(nextUrl, manifestUrl).href;
+          const resMatch = info.match(/RESOLUTION=(\d+)x(\d+)/i);
+          const bwMatch = info.match(/BANDWIDTH=(\d+)/i);
+          const w = resMatch ? Number(resMatch[1]) : 0;
+          const h = resMatch ? Number(resMatch[2]) : 0;
+          const bw = bwMatch ? Number(bwMatch[1]) : 0;
+          const label = h > 0 ? qualityFromHeight(h) : (bw > 0 ? `${(bw / 1000000).toFixed(1)} Mbps` : 'HLS Stream');
+          addDetectedMedia(wcId, {
+            url: absUrl,
+            title: meta.title || cleanMediaTitle(manifestUrl, meta.pageTitle, 'ts', label),
+            quality: label,
+            width: w,
+            height: h,
+            bandwidth: bw,
+            ext: 'ts',
+            category: 'hls',
+            isHls: true,
+            sizeBytes: 0,
+            referer: meta.referer || '',
+            userAgent: meta.userAgent || ''
+          });
+          foundVariants++;
+        }
+      }
+      if (foundVariants > 0) {
+        // Also keep master URL collapsed only if no variants found
+        const cur = detectedMediaByWc.get(wcId) || [];
+        const filtered = cur.filter(x => x.url !== manifestUrl);
+        detectedMediaByWc.set(wcId, filtered);
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('media-detected', { wcId, count: filtered.length, items: filtered });
+        }
+      }
+    } else {
+      // Single media playlist
+      const q = inferQualityFromUrl(manifestUrl);
+      addDetectedMedia(wcId, {
+        url: manifestUrl,
+        title: meta.title || cleanMediaTitle(manifestUrl, meta.pageTitle, 'ts', q),
+        quality: q === 'Auto' ? 'HLS Video' : q,
+        ext: 'ts',
+        category: 'hls',
+        isHls: true,
+        sizeBytes: 0,
+        referer: meta.referer || '',
+        userAgent: meta.userAgent || ''
+      });
+    }
+  } catch (_) {}
+}
+
 function setupPrivacyEngine() {
   const ses = session.defaultSession;
 
@@ -67,15 +252,111 @@ function setupPrivacyEngine() {
         u.includes('/ads/') || u.includes('/pagead/') || u.includes('adsystem');
       if (blocked) {
         settings.adsBlocked++;
-        if (mainWindow) mainWindow.webContents.send('stats-update', settings);
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('stats-update', settings);
         return callback({ cancel: true });
       }
     }
     if (settings.httpsOnly && u.startsWith('http://') && !u.includes('localhost') && !u.includes('127.0.0.1')) {
       settings.httpsUpgrades++;
-      if (mainWindow) mainWindow.webContents.send('stats-update', settings);
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('stats-update', settings);
       return callback({ redirectURL: details.url.replace('http://', 'https://') });
     }
+    callback({});
+  });
+
+  // 1DM-Style Universal Media Sniffer (All Websites)
+  ses.webRequest.onHeadersReceived({ urls: ['*://*/*'] }, (details, callback) => {
+    try {
+      const wcId = details.webContentsId;
+      if (!wcId || wcId <= 0 || details.statusCode < 200 || details.statusCode >= 300) {
+        return callback({});
+      }
+      const rawUrl = details.url || '';
+      const lowUrl = rawUrl.toLowerCase();
+      if (BLOCKED_HOSTS.some(h => lowUrl.includes(h))) return callback({});
+      if (lowUrl.includes('googlevideo.com/videoplayback')) return callback({});
+      if (SKIP_SEG_RE.test(lowUrl)) return callback({});
+
+      const ctype = getHeader(details.responseHeaders, 'content-type').toLowerCase();
+      const clenStr = getHeader(details.responseHeaders, 'content-length');
+      const crange = getHeader(details.responseHeaders, 'content-range');
+      let sizeBytes = 0;
+      const crm = crange.match(/\/(\d+)/);
+      if (crm && crm[1]) sizeBytes = Number(crm[1]);
+      else if (clenStr) sizeBytes = Number(clenStr) || 0;
+
+      const isHls = HLS_EXT_RE.test(lowUrl) || ctype.includes('mpegurl') || ctype.includes('x-mpegurl');
+      const isDash = DASH_EXT_RE.test(lowUrl) || ctype.includes('dash+xml');
+      const isVideoMime = ctype.startsWith('video/') || VIDEO_EXT_RE.test(lowUrl);
+      const isAudioMime = (ctype.startsWith('audio/') || AUDIO_EXT_RE.test(lowUrl)) && !isVideoMime;
+
+      if (!isHls && !isDash && !isVideoMime && !isAudioMime) {
+        return callback({});
+      }
+      // Skip tiny tracking/beacon files
+      if (isVideoMime && sizeBytes > 0 && sizeBytes < 100 * 1024 && !isHls) {
+        return callback({});
+      }
+      if (isAudioMime && sizeBytes > 0 && sizeBytes < 40 * 1024) {
+        return callback({});
+      }
+
+      const referer = details.referrer || '';
+      const ua = mainWindow ? mainWindow.webContents.getUserAgent() : 'Mozilla/5.0';
+
+      if (isHls) {
+        inspectHlsManifest(wcId, rawUrl, { referer, userAgent: ua, pageTitle: '' });
+      } else if (isDash) {
+        addDetectedMedia(wcId, {
+          url: rawUrl,
+          title: cleanMediaTitle(rawUrl, 'DASH Stream', 'mpd', 'DASH'),
+          quality: 'DASH Stream',
+          ext: 'mpd',
+          category: 'video',
+          isHls: false,
+          sizeBytes,
+          referer,
+          userAgent: ua
+        });
+      } else if (isVideoMime) {
+        let ext = 'mp4';
+        const em = lowUrl.match(VIDEO_EXT_RE);
+        if (em && em[1]) ext = em[1].toLowerCase();
+        else if (ctype.includes('webm')) ext = 'webm';
+        else if (ctype.includes('x-matroska')) ext = 'mkv';
+        else if (ctype.includes('quicktime')) ext = 'mov';
+        const q = inferQualityFromUrl(rawUrl);
+        addDetectedMedia(wcId, {
+          url: rawUrl,
+          title: cleanMediaTitle(rawUrl, 'Shersha Video', ext, q),
+          quality: q,
+          ext,
+          category: 'video',
+          isHls: false,
+          sizeBytes,
+          referer,
+          userAgent: ua
+        });
+      } else if (isAudioMime) {
+        let ext = 'mp3';
+        const em = lowUrl.match(AUDIO_EXT_RE);
+        if (em && em[1]) ext = em[1].toLowerCase();
+        else if (ctype.includes('mp4') || ctype.includes('m4a')) ext = 'm4a';
+        else if (ctype.includes('ogg')) ext = 'ogg';
+        else if (ctype.includes('aac')) ext = 'aac';
+        addDetectedMedia(wcId, {
+          url: rawUrl,
+          title: cleanMediaTitle(rawUrl, 'Shersha Audio', ext, 'Audio'),
+          quality: 'Audio',
+          ext,
+          category: 'audio',
+          isHls: false,
+          sizeBytes,
+          referer,
+          userAgent: ua
+        });
+      }
+    } catch (_) {}
     callback({});
   });
 
@@ -93,7 +374,6 @@ function setupPrivacyEngine() {
     startTurboDownload({ url, filename, userAgent: mainWindow.webContents.getUserAgent() });
   });
 }
-
 
 const HIGHLIGHT_REQUIRED_JS = `(function(){
   try {
@@ -290,9 +570,30 @@ function openImageCompressorWindow() {
 
 const UNLOCK_RIGHT_CLICK_COPY_JS = "(function(){try{function u(doc,win){if(!doc)return;var id='shersha-unlock-copy-css';if(!doc.getElementById(id)){var s=doc.createElement('style');s.id=id;s.textContent='*,*::before,*::after{-webkit-user-select:text!important;-moz-user-select:text!important;-ms-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important;}';(doc.head||doc.documentElement).appendChild(s);}var evs=['oncontextmenu','onselectstart','oncopy','oncut','ondragstart','onmousedown'];function cl(el){if(!el)return;evs.forEach(function(k){try{el[k]=null;}catch(e){}try{if(el.removeAttribute)el.removeAttribute(k);}catch(e){}});}cl(win);cl(doc);cl(doc.documentElement);cl(doc.body);if(doc.querySelectorAll){doc.querySelectorAll('[oncontextmenu],[onselectstart],[oncopy],[oncut],[ondragstart]').forEach(cl);}if(win&&!win.__shershaUnlockActive){win.__shershaUnlockActive=true;['contextmenu','selectstart','copy','cut','dragstart'].forEach(function(t){win.addEventListener(t,function(e){e.stopPropagation();},true);});['mousedown','mouseup'].forEach(function(t){win.addEventListener(t,function(e){if(e.button===2)e.stopPropagation();},true);});win.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['c','x','a','u'].indexOf((e.key||'').toLowerCase())!==-1){e.stopPropagation();}},true);try{if(doc.body){new MutationObserver(function(ms){ms.forEach(function(m){if(m.addedNodes){m.addedNodes.forEach(function(n){if(n&&n.nodeType===1){cl(n);if(n.querySelectorAll)n.querySelectorAll('[oncontextmenu],[onselectstart],[oncopy]').forEach(cl);}});}});}).observe(doc.body,{childList:true,subtree:true});}}catch(e){}}}u(document,window);document.querySelectorAll('iframe').forEach(function(f){try{u(f.contentDocument,f.contentWindow);}catch(e){}});}catch(e){}})();";
 
-// Right-click context menu & Right-Click/Copy Unlocker for <webview>
+// Right-click context menu, media tab reset & Right-Click/Copy Unlocker for <webview>
 app.on('web-contents-created', (_, contents) => {
   if (contents.getType() === 'webview') {
+    const wcId = contents.id;
+
+    contents.on('did-start-navigation', (e, url, isInPlace, isMainFrame) => {
+      if (isMainFrame && !isInPlace) {
+        detectedMediaByWc.set(wcId, []);
+        for (const k of Array.from(hlsInspectedUrls)) {
+          if (k.startsWith(`${wcId}:`)) hlsInspectedUrls.delete(k);
+        }
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('media-detected', { wcId, count: 0, items: [] });
+        }
+      }
+    });
+
+    contents.on('destroyed', () => {
+      detectedMediaByWc.delete(wcId);
+      for (const k of Array.from(hlsInspectedUrls)) {
+        if (k.startsWith(`${wcId}:`)) hlsInspectedUrls.delete(k);
+      }
+    });
+
     const injectUnlock = () => {
       const curUrl = (contents.getURL() || '').toLowerCase();
       if (curUrl.includes('.gov.in') || curUrl.includes('.nic.in')) return;
@@ -328,6 +629,19 @@ app.on('web-contents-created', (_, contents) => {
         template.push(
           { label: 'Open Link in New Tab', click: () => mainWindow.webContents.send('open-new-tab', params.linkURL) },
           { label: 'Copy Link Address', click: () => clipboard.writeText(params.linkURL) },
+          { type: 'separator' }
+        );
+      }
+      if (params.mediaType === 'video' && params.srcURL && /^https?:\/\//i.test(params.srcURL)) {
+        template.push(
+          {
+            label: 'Download Video (8x Turbo)',
+            click: () => {
+              const fname = path.basename(new URL(params.srcURL).pathname) || `Shersha_Video_${Date.now()}.mp4`;
+              startTurboDownload({ url: params.srcURL, filename: fname, referer: contents.getURL() || '', userAgent: contents.getUserAgent() });
+            }
+          },
+          { label: 'Copy Video URL', click: () => clipboard.writeText(params.srcURL) },
           { type: 'separator' }
         );
       }
@@ -453,7 +767,7 @@ async function fetchYouTubeStreams(videoId) {
       for (const f of (streaming.formats || [])) {
         if (f.url) {
           const mb = f.contentLength ? ` • ${(Number(f.contentLength) / 1048576).toFixed(1)} MB` : '';
-          out.push({ url: f.url, quality: `${f.qualityLabel || '360p'} (Video+Audio${mb})`, ext: 'mp4', userAgent: c.ua });
+          out.push({ url: f.url, quality: `${f.qualityLabel || '360p'} (Video+Audio${mb})`, ext: 'mp4', userAgent: c.ua, category: 'video', sizeBytes: Number(f.contentLength || 0) });
         }
       }
       let addedAudio = false;
@@ -469,11 +783,11 @@ async function fetchYouTubeStreams(videoId) {
           const tag = h >= 4320 ? `8K UHD (${q})` : h >= 2160 ? `4K UHD (${q})` : h >= 1440 ? `2K QHD (${q})` : h >= 1080 ? `Full HD (${q})` : q;
           if (q && !seen.has(`${q}-${ext}`)) {
             seen.add(`${q}-${ext}`);
-            out.push({ url: f.url, quality: `${tag}${mb}`, ext, userAgent: c.ua });
+            out.push({ url: f.url, quality: `${tag}${mb}`, ext, userAgent: c.ua, category: 'video', sizeBytes: Number(f.contentLength || 0) });
           }
         } else if (!addedAudio && mime.startsWith('audio/mp4')) {
           addedAudio = true;
-          out.push({ url: f.url, quality: `Audio Only (M4A${mb})`, ext: 'm4a', userAgent: c.ua });
+          out.push({ url: f.url, quality: `Audio Only (M4A${mb})`, ext: 'm4a', userAgent: c.ua, category: 'audio', sizeBytes: Number(f.contentLength || 0) });
         }
       }
       if (out.length > 0) return out;
@@ -482,28 +796,123 @@ async function fetchYouTubeStreams(videoId) {
   return [];
 }
 
-// 8x Parallel Segmented + Direct-to-Disk Downloader with Pause/Resume
-function startTurboDownload({ url, filename, userAgent }) {
-  const id = String(Date.now());
+function buildHeaders(rec, extra = {}) {
+  const h = Object.assign({ 'User-Agent': rec.userAgent || 'Mozilla/5.0' }, extra);
+  if (rec.referer) h['Referer'] = rec.referer;
+  return h;
+}
+
+// 8x Parallel Segmented + HLS 4x Segment Downloader with Pause/Resume
+function startTurboDownload({ url, filename, userAgent, referer, isHls }) {
+  const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   pauseFlags.set(id, false);
   const dlDir = app.getPath('downloads');
+  const safeName = String(filename || `Shersha_${Date.now()}.mp4`).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_');
   const rec = {
-    id, url, title: filename, filePath: path.join(dlDir, filename),
-    status: 'Connecting (8x Turbo)…', progress: 0, bytesDownloaded: 0, totalBytes: 0,
-    isPaused: false, isDone: false, userAgent: userAgent || 'Mozilla/5.0'
+    id, url, title: safeName, filePath: path.join(dlDir, safeName),
+    status: isHls ? 'Parsing HLS Playlist…' : 'Connecting (8x Turbo)…',
+    progress: 0, bytesDownloaded: 0, totalBytes: 0,
+    isPaused: false, isDone: false,
+    isHls: !!isHls || HLS_EXT_RE.test(String(url || '')),
+    hlsIndex: 0,
+    userAgent: userAgent || 'Mozilla/5.0',
+    referer: referer || ''
   };
   downloadsMap.set(id, rec);
   emitDownloads();
-  runDownload(rec, 0);
+  if (rec.isHls) {
+    runHlsDownload(rec, 0);
+  } else {
+    runDownload(rec, 0);
+  }
 }
 
 function emitDownloads() {
-  if (mainWindow) mainWindow.webContents.send('downloads-update', Array.from(downloadsMap.values()));
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('downloads-update', Array.from(downloadsMap.values()));
+  }
+}
+
+async function runHlsDownload(rec, startIdx) {
+  try {
+    const res = await fetch(rec.url, { headers: buildHeaders(rec), redirect: 'follow' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    if (DRM_KEY_RE.test(text)) {
+      throw new Error('DRM protected stream');
+    }
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const segments = [];
+    for (const line of lines) {
+      if (line.startsWith('#')) continue;
+      segments.push(new URL(line, rec.url).href);
+    }
+    if (segments.length === 0) throw new Error('No playable segments found');
+
+    const flags = startIdx > 0 ? 'a' : 'w';
+    const ws = fs.createWriteStream(rec.filePath, { flags });
+    let downloaded = rec.bytesDownloaded || 0;
+    let lastBytes = downloaded;
+    let lastTime = Date.now();
+    const batchSize = 4;
+
+    for (let i = startIdx; i < segments.length; i += batchSize) {
+      if (pauseFlags.get(rec.id)) {
+        ws.end();
+        rec.hlsIndex = i;
+        rec.isPaused = true;
+        rec.bytesDownloaded = downloaded;
+        rec.progress = Math.floor((i * 100) / segments.length);
+        rec.status = `Paused (Seg ${i}/${segments.length} • ${(downloaded / 1048576).toFixed(1)} MB)`;
+        emitDownloads();
+        return;
+      }
+
+      const slice = segments.slice(i, i + batchSize);
+      const buffers = await Promise.all(slice.map(async (segUrl) => {
+        const sr = await fetch(segUrl, { headers: buildHeaders(rec) });
+        if (!sr.ok) throw new Error(`Segment HTTP ${sr.status}`);
+        const ab = await sr.arrayBuffer();
+        return Buffer.from(ab);
+      }));
+
+      for (const buf of buffers) {
+        ws.write(buf);
+        downloaded += buf.length;
+      }
+
+      const doneCount = Math.min(segments.length, i + slice.length);
+      rec.hlsIndex = doneCount;
+      rec.bytesDownloaded = downloaded;
+      rec.progress = Math.min(99, Math.floor((doneCount * 100) / segments.length));
+      const now = Date.now();
+      const sec = Math.max(0.2, (now - lastTime) / 1000);
+      const spd = ((downloaded - lastBytes) / 1048576) / sec;
+      if (now - lastTime >= 600 || doneCount === segments.length) {
+        lastBytes = downloaded;
+        lastTime = now;
+        rec.status = `${rec.progress}% • Seg ${doneCount}/${segments.length} • ${(downloaded / 1048576).toFixed(1)} MB • ${spd.toFixed(1)} MB/s [HLS 4x]`;
+        emitDownloads();
+      }
+    }
+
+    ws.end();
+    rec.isDone = true;
+    rec.progress = 100;
+    rec.bytesDownloaded = downloaded;
+    rec.totalBytes = downloaded;
+    rec.status = `Saved in Downloads (${(downloaded / 1048576).toFixed(1)} MB)`;
+    emitDownloads();
+  } catch (err) {
+    rec.isPaused = true;
+    rec.status = `Paused/Error (${err.message})`;
+    emitDownloads();
+  }
 }
 
 async function runDownload(rec, resumeFrom) {
   try {
-    const headers = { 'User-Agent': rec.userAgent, 'Range': resumeFrom > 0 ? `bytes=${resumeFrom}-` : 'bytes=0-0' };
+    const headers = buildHeaders(rec, { 'Range': resumeFrom > 0 ? `bytes=${resumeFrom}-` : 'bytes=0-0' });
     const probe = await fetch(rec.url, { headers, redirect: 'follow' });
     if (!probe.ok && probe.status !== 206) throw new Error(`HTTP ${probe.status}`);
 
@@ -559,7 +968,7 @@ async function run8xParallel(rec, total) {
     await Promise.all(Array.from({ length: threads }, async (_, i) => {
       const start = i * partSize;
       const end = i === threads - 1 ? total - 1 : start + partSize - 1;
-      const res = await fetch(rec.url, { headers: { 'User-Agent': rec.userAgent, 'Range': `bytes=${start}-${end}` } });
+      const res = await fetch(rec.url, { headers: buildHeaders(rec, { 'Range': `bytes=${start}-${end}` }) });
       const reader = res.body.getReader();
       let offset = start;
       while (true) {
@@ -589,9 +998,8 @@ async function run8xParallel(rec, total) {
 }
 
 async function runSingleStream(rec, resumeFrom) {
-  const headers = { 'User-Agent': rec.userAgent };
-  if (resumeFrom > 0) headers['Range'] = `bytes=${resumeFrom}-`;
-  const res = await fetch(rec.url, { headers });
+  const extra = resumeFrom > 0 ? { 'Range': `bytes=${resumeFrom}-` } : {};
+  const res = await fetch(rec.url, { headers: buildHeaders(rec, extra) });
   const ws = fs.createWriteStream(rec.filePath, { flags: resumeFrom > 0 && res.status === 206 ? 'a' : 'w', highWaterMark: 2 * 1024 * 1024 });
   const reader = res.body.getReader();
   let downloaded = resumeFrom > 0 && res.status === 206 ? resumeFrom : 0;
@@ -632,6 +1040,44 @@ async function runSingleStream(rec, resumeFrom) {
 
 // IPC Handlers
 ipcMain.handle('yt-streams', (_, videoId) => fetchYouTubeStreams(videoId));
+ipcMain.handle('get-detected-media', (_, wcId) => detectedMediaByWc.get(wcId) || []);
+ipcMain.handle('clear-detected-media', (_, wcId) => {
+  detectedMediaByWc.set(wcId, []);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('media-detected', { wcId, count: 0, items: [] });
+  }
+  return true;
+});
+ipcMain.handle('report-detected-media', (_, payload) => {
+  if (!payload || !payload.wcId || !Array.isArray(payload.items)) return false;
+  const ua = mainWindow ? mainWindow.webContents.getUserAgent() : 'Mozilla/5.0';
+  for (const item of payload.items) {
+    if (!item.url || !/^https?:\/\//i.test(item.url)) continue;
+    const isHls = HLS_EXT_RE.test(item.url);
+    if (isHls) {
+      inspectHlsManifest(payload.wcId, item.url, { referer: payload.referer || '', userAgent: ua, pageTitle: payload.pageTitle || '' });
+    } else {
+      const extMatch = item.url.toLowerCase().match(VIDEO_EXT_RE) || item.url.toLowerCase().match(AUDIO_EXT_RE);
+      const ext = extMatch ? extMatch[1].toLowerCase() : 'mp4';
+      const q = item.height > 0 ? qualityFromHeight(item.height) : inferQualityFromUrl(item.url);
+      addDetectedMedia(payload.wcId, {
+        url: item.url,
+        title: cleanMediaTitle(item.url, payload.pageTitle || 'Shersha Video', ext, q),
+        quality: q,
+        width: item.width || 0,
+        height: item.height || 0,
+        ext,
+        category: AUDIO_EXT_RE.test(item.url) ? 'audio' : 'video',
+        isHls: false,
+        sizeBytes: 0,
+        referer: payload.referer || '',
+        userAgent: ua
+      });
+    }
+  }
+  return true;
+});
+ipcMain.handle('copy-text', (_, txt) => { clipboard.writeText(String(txt || '')); return true; });
 ipcMain.handle('start-download', (_, opts) => startTurboDownload(opts));
 ipcMain.handle('pause-download', (_, id) => {
   pauseFlags.set(id, true);
@@ -640,7 +1086,20 @@ ipcMain.handle('pause-download', (_, id) => {
 });
 ipcMain.handle('resume-download', (_, id) => {
   const r = downloadsMap.get(id);
-  if (r) { pauseFlags.set(id, false); r.isPaused = false; emitDownloads(); runDownload(r, r.bytesDownloaded); }
+  if (r) {
+    pauseFlags.set(id, false);
+    r.isPaused = false;
+    emitDownloads();
+    if (r.isHls) runHlsDownload(r, r.hlsIndex || 0);
+    else runDownload(r, r.bytesDownloaded);
+  }
+});
+ipcMain.handle('clear-completed-downloads', () => {
+  for (const [id, rec] of Array.from(downloadsMap.entries())) {
+    if (rec.isDone) downloadsMap.delete(id);
+  }
+  emitDownloads();
+  return true;
 });
 ipcMain.handle('open-file', (_, p) => shell.openPath(p));
 ipcMain.handle('open-downloads-folder', () => shell.openPath(app.getPath('downloads')));
@@ -649,6 +1108,7 @@ ipcMain.handle('update-settings', (_, s) => { Object.assign(settings, s); return
 ipcMain.handle('shred-data', async () => {
   await session.defaultSession.clearStorageData();
   await session.defaultSession.clearCache();
+  detectedMediaByWc.clear();
   return true;
 });
 ipcMain.handle('print-pdf', async (_, title) => {
