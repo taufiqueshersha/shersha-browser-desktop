@@ -25,6 +25,8 @@ contextBridge.exposeInMainWorld('shershaAPI', {
   printPdf: (title) => ipcRenderer.invoke('print-pdf', title),
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
+  downloadAndInstallUpdate: (payload) => ipcRenderer.invoke('download-and-install-update', payload),
+  onUpdateProgress: (cb) => ipcRenderer.on('update-progress', (_, d) => cb(d)),
   vaultGetState: () => ipcRenderer.invoke('vault-get-state'),
   vaultSetPin: (pin) => ipcRenderer.invoke('vault-set-pin', pin),
   vaultVerifyPin: (pin) => ipcRenderer.invoke('vault-verify-pin', pin),

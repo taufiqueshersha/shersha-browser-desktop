@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -20,6 +23,13 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Read app version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          echo "version=$v" >> $env:GITHUB_OUTPUT
+
       - name: Build Windows Portable & Installer EXE
         run: npx electron-builder --win portable nsis --publish never
 
@@ -30,3 +40,17 @@ jobs:
           path: |
             dist/*.exe
           retention-days: 30
+
+      - name: Publish Release to GitHub Releases (Auto-Update)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Shersha Browser Desktop v${{ steps.ver.outputs.version }}
+          body: |
+            Automated Windows build for Shersha Browser Desktop v${{ steps.ver.outputs.version }}.
+            Includes Portable & Setup Installer EXE for in-app auto-update.
+          make_latest: true
+          files: |
+            dist/*.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

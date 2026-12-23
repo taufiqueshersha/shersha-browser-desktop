@@ -639,7 +639,7 @@ function openImageCompressorWindow() {
   win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
 }
 
-const UNLOCK_RIGHT_CLICK_COPY_JS = "(function(){try{function u(doc,win){if(!doc)return;var id='shersha-unlock-copy-css';if(!doc.getElementById(id)){var s=doc.createElement('style');s.id=id;s.textContent='*,*::before,*::after{-webkit-user-select:text!important;-moz-user-select:text!important;-ms-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important;}';(doc.head||doc.documentElement).appendChild(s);}var evs=['oncontextmenu','onselectstart','oncopy','oncut','ondragstart','onmousedown'];function cl(el){if(!el)return;evs.forEach(function(k){try{el[k]=null;}catch(e){}try{if(el.removeAttribute)el.removeAttribute(k);}catch(e){}});}cl(win);cl(doc);cl(doc.documentElement);cl(doc.body);if(doc.querySelectorAll){doc.querySelectorAll('[oncontextmenu],[onselectstart],[oncopy],[oncut],[ondragstart]').forEach(cl);}if(win&&!win.__shershaUnlockActive){win.__shershaUnlockActive=true;['contextmenu','selectstart','copy','cut','dragstart'].forEach(function(t){win.addEventListener(t,function(e){e.stopPropagation();},true);});['mousedown','mouseup'].forEach(function(t){win.addEventListener(t,function(e){if(e.button===2)e.stopPropagation();},true);});win.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['c','x','a','u'].indexOf((e.key||'').toLowerCase())!==-1){e.stopPropagation();}},true);try{if(doc.body){new MutationObserver(function(ms){ms.forEach(function(m){if(m.addedNodes){m.addedNodes.forEach(function(n){if(n&&n.nodeType===1){cl(n);if(n.querySelectorAll)n.querySelectorAll('[oncontextmenu],[onselectstart],[oncopy]').forEach(cl);}});}});}).observe(doc.body,{childList:true,subtree:true});}}catch(e){}}}u(document,window);document.querySelectorAll('iframe').forEach(function(f){try{u(f.contentDocument,f.contentWindow);}catch(e){}});}catch(e){}})();";
+const UNLOCK_RIGHT_CLICK_COPY_JS = "(function(){try{function u(doc,win){if(!doc)return;var id='shersha-unlock-copy-css';if(!doc.getElementById(id)){var s=doc.createElement('style');s.id=id;s.textContent='*,*::before,*::after{-webkit-user-select:text!important;-moz-user-select:text!important;-ms-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important;}';(doc.head||doc.documentElement).appendChild(s);}var evs=['oncontextmenu','onselectstart','oncopy','oncut','ondragstart','onmousedown'];function cl(el){if(!el)return;evs.forEach(function(k){try{el[k]=null;}catch(e){}try{if(el.removeAttribute)el.removeAttribute(k);}catch(e){}});}cl(win);cl(doc);cl(doc.documentElement);cl(doc.body);if(doc.querySelectorAll){doc.querySelectorAll('[oncontextmenu],[onselectstart],[oncopy],[oncut],[ondragstart]').forEach(cl);}if(win&&!win.__shershaUnlockActive){win.__shershaUnlockActive=true;['contextmenu','selectstart','copy','cut','dragstart'].forEach(function(t){win.addEventListener(t,function(e){e.stopPropagation();},true);});['mousedown','mouseup'].forEach(function(t){win.addEventListener(t,function(e){if(e.button===2)e.stopPropagation();},true);});win.addEventListener('keydown',function(e){var kl=(e.key||'').toLowerCase();if(e.key==='F12'||((e.ctrlKey||e.metaKey)&&e.shiftKey&&['i','j','c'].indexOf(kl)!==-1)||((e.ctrlKey||e.metaKey)&&['c','x','a','u'].indexOf(kl)!==-1)){e.stopPropagation();}},true);try{if(doc.body){new MutationObserver(function(ms){ms.forEach(function(m){if(m.addedNodes){m.addedNodes.forEach(function(n){if(n&&n.nodeType===1){cl(n);if(n.querySelectorAll)n.querySelectorAll('[oncontextmenu],[onselectstart],[oncopy]').forEach(cl);}});}});}).observe(doc.body,{childList:true,subtree:true});}}catch(e){}}}u(document,window);document.querySelectorAll('iframe').forEach(function(f){try{u(f.contentDocument,f.contentWindow);}catch(e){}});}catch(e){}})();";
 
 // Right-click context menu, media tab reset & Right-Click/Copy Unlocker for <webview>
 app.on('web-contents-created', (_, contents) => {
@@ -666,14 +666,13 @@ app.on('web-contents-created', (_, contents) => {
     });
 
     const injectUnlock = () => {
-      const curUrl = (contents.getURL() || '').toLowerCase();
-      if (curUrl.includes('.gov.in') || curUrl.includes('.nic.in')) return;
       if (settings.unlockRightClickCopy !== false) {
         contents.executeJavaScript(UNLOCK_RIGHT_CLICK_COPY_JS).catch(() => {});
       }
     };
     contents.on('dom-ready', injectUnlock);
     contents.on('did-finish-load', injectUnlock);
+    contents.on('did-navigate-in-page', injectUnlock);
     contents.on('context-menu', (e, params) => {
       const template = [];
       if (params.selectionText) {
@@ -759,21 +758,23 @@ app.on('web-contents-created', (_, contents) => {
           }
         },
         {
-          label: 'Inspect Element',
+          label: 'Inspect Element (Developer Tools)',
           click: () => {
-            if (!contents.isDevToolsOpened()) {
-              contents.openDevTools({ mode: 'right', activate: true });
-            }
-            contents.inspectElement(params.x, params.y);
+            try {
+              if (!contents.isDevToolsOpened()) {
+                contents.openDevTools({ mode: 'detach', activate: true });
+              }
+              setTimeout(() => { try { contents.inspectElement(params.x, params.y); } catch (_) {} }, 180);
+            } catch (_) {}
           }
+        },
+        {
+          label: 'DevTools (Dock Right)',
+          click: () => contents.openDevTools({ mode: 'right', activate: true })
         },
         {
           label: 'DevTools (Dock Bottom)',
           click: () => contents.openDevTools({ mode: 'bottom', activate: true })
-        },
-        {
-          label: 'DevTools (Detach Window)',
-          click: () => contents.openDevTools({ mode: 'detach', activate: true })
         },
         {
           label: 'Close DevTools',
@@ -787,13 +788,13 @@ app.on('web-contents-created', (_, contents) => {
     contents.on('before-input-event', (event, input) => {
       if (input.type === 'keyDown') {
         const isF12 = input.key === 'F12';
-        const isCtrlShiftI = input.control && input.shift && input.key.toLowerCase() === 'i';
-        if (isF12 || isCtrlShiftI) {
+        const isCtrlShiftIJ = input.control && input.shift && ['i', 'j', 'c'].includes(String(input.key || '').toLowerCase());
+        if (isF12 || isCtrlShiftIJ) {
           event.preventDefault();
           if (contents.isDevToolsOpened()) {
             contents.closeDevTools();
           } else {
-            contents.openDevTools({ mode: 'right', activate: true });
+            contents.openDevTools({ mode: 'detach', activate: true });
           }
         }
       }
@@ -1319,30 +1320,85 @@ ipcMain.handle('print-pdf', async (_, title) => {
 ipcMain.handle('get-app-version', () => app.getVersion());
 ipcMain.handle('check-for-updates', async () => {
   const currentVersion = app.getVersion();
-  const releasesPage = 'https://github.com/taufiqueshersha/shersha-browser-desktop/releases';
   try {
     const res = await fetch('https://api.github.com/repos/taufiqueshersha/shersha-browser-desktop/releases/latest', {
       headers: { 'User-Agent': `ShershaBrowser/${currentVersion}`, 'Accept': 'application/vnd.github+json' }
     });
+    if (res.status === 404) {
+      return { currentVersion, latestVersion: currentVersion, hasUpdate: false, noReleaseYet: true };
+    }
     if (!res.ok) {
-      return { currentVersion, latestVersion: currentVersion, hasUpdate: false, htmlUrl: releasesPage, error: `GitHub returned HTTP ${res.status}` };
+      return { currentVersion, latestVersion: currentVersion, hasUpdate: false, error: `Server status ${res.status}` };
     }
     const data = await res.json();
     const latestVersion = String(data.tag_name || data.name || currentVersion).replace(/^v/i, '');
     const assets = Array.isArray(data.assets) ? data.assets : [];
-    const exeAsset = assets.find(a => /\.exe$/i.test(a.name || '')) || assets[0];
+    const setupAsset = assets.find(a => /setup.*\.exe$/i.test(a.name || '')) || assets.find(a => /\.exe$/i.test(a.name || '')) || null;
     return {
       currentVersion,
       latestVersion,
       hasUpdate: compareSemver(latestVersion, currentVersion) > 0,
       releaseName: data.name || `v${latestVersion}`,
       body: String(data.body || '').slice(0, 1200),
-      htmlUrl: data.html_url || releasesPage,
-      downloadUrl: exeAsset ? exeAsset.browser_download_url : (data.html_url || releasesPage),
-      assetName: exeAsset ? exeAsset.name : ''
+      downloadUrl: setupAsset ? setupAsset.browser_download_url : '',
+      assetName: setupAsset ? setupAsset.name : '',
+      assetSize: setupAsset ? (setupAsset.size || 0) : 0
     };
   } catch (err) {
-    return { currentVersion, latestVersion: currentVersion, hasUpdate: false, htmlUrl: releasesPage, error: err.message };
+    return { currentVersion, latestVersion: currentVersion, hasUpdate: false, error: err.message };
+  }
+});
+
+// In-App Direct Update Download & Launch Installer (Zero Third-Party Browser Redirect)
+ipcMain.handle('download-and-install-update', async (_, { downloadUrl, assetName }) => {
+  if (!downloadUrl || !/^https:\/\//i.test(String(downloadUrl))) {
+    return { ok: false, error: 'Direct installer URL not available in this release.' };
+  }
+  const emit = (payload) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('update-progress', payload);
+  };
+  try {
+    const updDir = path.join(app.getPath('downloads'), 'Shersha_Updates');
+    fs.mkdirSync(updDir, { recursive: true });
+    const safeName = String(assetName || `Shersha_Browser_Update_${Date.now()}.exe`).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_');
+    const outPath = path.join(updDir, safeName);
+
+    emit({ stage: 'downloading', progress: 0, text: 'Connecting to update server…' });
+    const res = await fetch(downloadUrl, {
+      headers: { 'User-Agent': `ShershaBrowser/${app.getVersion()}` },
+      redirect: 'follow'
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const total = Number(res.headers.get('content-length') || 0);
+    const ws = fs.createWriteStream(outPath);
+    const reader = res.body.getReader();
+    let got = 0;
+    let lastEmit = 0;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      ws.write(Buffer.from(value));
+      got += value.length;
+      const now = Date.now();
+      if (now - lastEmit >= 250) {
+        lastEmit = now;
+        const pct = total > 0 ? Math.min(99, Math.floor((got * 100) / total)) : 0;
+        const mbGot = (got / 1048576).toFixed(1);
+        const mbTot = total > 0 ? ` / ${(total / 1048576).toFixed(1)} MB` : ' MB';
+        emit({ stage: 'downloading', progress: pct, text: `Downloading update… ${pct}% (${mbGot}${mbTot})` });
+      }
+    }
+    await new Promise(resolve => ws.end(resolve));
+    emit({ stage: 'installing', progress: 100, text: 'Launching installer…' });
+    const openErr = await shell.openPath(outPath);
+    if (openErr) {
+      return { ok: false, error: openErr, filePath: outPath };
+    }
+    return { ok: true, filePath: outPath };
+  } catch (err) {
+    emit({ stage: 'error', progress: 0, text: err.message });
+    return { ok: false, error: err.message };
   }
 });
 
