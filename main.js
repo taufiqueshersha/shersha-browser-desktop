@@ -3,6 +3,15 @@ const path = require('path');
 const fs = require('fs');
 const { URL } = require('url');
 const crypto = require('crypto');
+const http = require('http');
+const os = require('os');
+
+const CHROME_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const YT_SAFE_HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'googlevideo.com', 'ytimg.com', 'ggpht.com', 'accounts.google.com', 'apis.google.com', 'gstatic.com', 'googleusercontent.com', 'googleapis.com'];
+let shareServer = null;
+let shareFiles = [];
+let sharePort = 8787;
+const configuredPartitions = new Set();
 
 let mainWindow;
 let tray = null;
@@ -99,6 +108,13 @@ let settings = {
   block3pCookies: false,
   vpnProxyMode: false,
   smartClipboardDetect: true,
+  parallelThreads: 16,
+  autoResumeOnline: true,
+  restoreSession: true,
+  autoCaptureForm: true,
+  doNotTrack: true,
+  accentColor: '#FF5500',
+  homePage: 'home',
   searchEngine: 'brave',
   adsBlocked: 0,
   httpsUpgrades: 0
@@ -124,6 +140,7 @@ function createWindow() {
 
   mainWindow.loadFile('index.html');
   setupPrivacyEngine(session.defaultSession);
+  setupPrivacyEngine(session.fromPartition('persist:shersha_main'));
   setupPrivacyEngine(session.fromPartition('temp:vault'));
 }
 
@@ -311,26 +328,43 @@ async function inspectHlsManifest(wcId, manifestUrl, meta) {
 
 function setupPrivacyEngine(sesRef) {
   const ses = sesRef || session.defaultSession;
+  if (!ses || configuredPartitions.has(ses)) return;
+  configuredPartitions.add(ses);
 
-  // Ad & Tracker Blocker + HTTPS Upgrade
+  // Set clean Chrome Desktop UA so YouTube & Google Login never drop/throttle
+  try { ses.setUserAgent(CHROME_UA); } catch (_) {}
+
+  // Ad & Tracker Blocker + Safe HTTPS Upgrade (YouTube/Google-Safe)
   ses.webRequest.onBeforeRequest({ urls: ['*://*/*'] }, (details, callback) => {
-    const u = details.url.toLowerCase();
-    const isGov = u.includes('.gov.in') || u.includes('.nic.in');
-    if (isGov) return callback({});
-    if (settings.shieldsEnabled) {
-      const blocked = BLOCKED_HOSTS.some(h => u.includes(h)) ||
-        u.includes('/ads/') || u.includes('/pagead/') || u.includes('adsystem');
-      if (blocked) {
-        settings.adsBlocked++;
-        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('stats-update', settings);
-        return callback({ cancel: true });
+    try {
+      const rawUrl = details.url || '';
+      const u = rawUrl.toLowerCase();
+      let host = '';
+      try { host = new URL(rawUrl).hostname.toLowerCase(); } catch (_) {}
+
+      const isLocal = !host || host === 'localhost' || host === '127.0.0.1' ||
+        host.startsWith('192.168.') || host.startsWith('10.') || host.endsWith('.local');
+      if (isLocal) return callback({});
+
+      const isGov = host.endsWith('.gov.in') || host.endsWith('.nic.in');
+      const isYtSafe = YT_SAFE_HOSTS.some(h => host === h || host.endsWith('.' + h));
+      if (isGov || isYtSafe) return callback({});
+
+      if (settings.shieldsEnabled) {
+        const blocked = BLOCKED_HOSTS.some(h => host === h || host.endsWith('.' + h)) ||
+          /(\/pagead\/|\/ads\/banner|adsystem\.com)/i.test(u);
+        if (blocked) {
+          settings.adsBlocked++;
+          if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('stats-update', settings);
+          return callback({ cancel: true });
+        }
       }
-    }
-    if (settings.httpsOnly && u.startsWith('http://') && !u.includes('localhost') && !u.includes('127.0.0.1')) {
-      settings.httpsUpgrades++;
-      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('stats-update', settings);
-      return callback({ redirectURL: details.url.replace('http://', 'https://') });
-    }
+      if (settings.httpsOnly && u.startsWith('http://') && details.resourceType === 'mainFrame') {
+        settings.httpsUpgrades++;
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('stats-update', settings);
+        return callback({ redirectURL: rawUrl.replace(/^http:\/\//i, 'https://') });
+      }
+    } catch (_) {}
     callback({});
   });
 
@@ -1055,7 +1089,7 @@ async function runDownload(rec, resumeFrom, tok) {
 }
 
 async function run8xParallel(rec, total, tok) {
-  const threads = 8;
+  const threads = Math.min(24, Math.max(4, Number(settings.parallelThreads || 16)));
   const partSize = Math.floor(total / threads);
   const fd = fs.openSync(rec.filePath, 'w');
   let downloaded = 0;
@@ -1071,7 +1105,7 @@ async function run8xParallel(rec, total, tok) {
     lastTime = now;
     rec.bytesDownloaded = downloaded;
     rec.progress = Math.min(99, Math.floor((downloaded * 100) / total));
-    rec.status = `${rec.progress}% • ${(downloaded / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB • ${spd.toFixed(1)} MB/s [8x Parallel]`;
+    rec.status = `${rec.progress}% • ${(downloaded / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB • ${spd.toFixed(1)} MB/s [${threads}x Ultra]`;
     emitDownloads();
   }, 800);
 
@@ -1113,7 +1147,7 @@ async function run8xParallel(rec, total, tok) {
 async function runSingleStream(rec, resumeFrom, tok) {
   const extra = resumeFrom > 0 ? { 'Range': `bytes=${resumeFrom}-` } : {};
   const res = await fetch(rec.url, { headers: buildHeaders(rec, extra) });
-  const ws = fs.createWriteStream(rec.filePath, { flags: resumeFrom > 0 && res.status === 206 ? 'a' : 'w', highWaterMark: 2 * 1024 * 1024 });
+  const ws = fs.createWriteStream(rec.filePath, { flags: resumeFrom > 0 && res.status === 206 ? 'a' : 'w', highWaterMark: 4 * 1024 * 1024 });
   const reader = res.body.getReader();
   let downloaded = resumeFrom > 0 && res.status === 206 ? resumeFrom : 0;
   let lastTime = Date.now();
@@ -1141,7 +1175,7 @@ async function runSingleStream(rec, resumeFrom, tok) {
       lastTime = now; lastBytes = downloaded;
       rec.bytesDownloaded = downloaded;
       rec.progress = rec.totalBytes > 0 ? Math.min(99, Math.floor((downloaded * 100) / rec.totalBytes)) : 0;
-      rec.status = `${rec.progress}% • ${(downloaded / 1048576).toFixed(1)} MB • ${spd.toFixed(1)} MB/s [2MB Stream]`;
+      rec.status = `${rec.progress}% • ${(downloaded / 1048576).toFixed(1)} MB • ${spd.toFixed(1)} MB/s [4MB Turbo]`;
       emitDownloads();
     }
   }
@@ -1452,6 +1486,197 @@ ipcMain.handle('vault-clear-history', () => {
   d.history = [];
   saveVaultData(d);
   return true;
+});
+
+
+// ===== PERSISTENT STORE (History, Bookmarks A-Z, Autofill Profile, Open Tabs Session) =====
+function storeFilePath() {
+  return path.join(app.getPath('userData'), 'shersha_store.json');
+}
+function loadStore() {
+  try {
+    const fp = storeFilePath();
+    if (fs.existsSync(fp)) return JSON.parse(fs.readFileSync(fp, 'utf8'));
+  } catch (_) {}
+  return {
+    history: [],
+    bookmarks: [
+      { title: 'Brave Search', url: 'https://search.brave.com' },
+      { title: 'GitHub', url: 'https://github.com' },
+      { title: 'Wikipedia', url: 'https://en.wikipedia.org' },
+      { title: 'YouTube', url: 'https://www.youtube.com' }
+    ],
+    autofill: { fullName: '', email: '', phone: '', address: '', city: '', state: '', pincode: '' },
+    sessionTabs: []
+  };
+}
+function saveStore(st) {
+  try { fs.writeFileSync(storeFilePath(), JSON.stringify(st, null, 2), 'utf8'); } catch (_) {}
+}
+
+ipcMain.handle('store-get-all', () => loadStore());
+ipcMain.handle('store-add-history', (_, entry) => {
+  if (!entry || !entry.url || !/^https?:\/\//i.test(entry.url)) return false;
+  const st = loadStore();
+  st.history = Array.isArray(st.history) ? st.history : [];
+  if (st.history[0] && st.history[0].url === entry.url) return true;
+  st.history.unshift({
+    url: String(entry.url),
+    title: String(entry.title || entry.url).slice(0, 120),
+    time: new Date().toLocaleString()
+  });
+  st.history = st.history.slice(0, 500);
+  saveStore(st);
+  return true;
+});
+ipcMain.handle('store-clear-history', () => {
+  const st = loadStore();
+  st.history = [];
+  saveStore(st);
+  return true;
+});
+ipcMain.handle('store-toggle-bookmark', (_, entry) => {
+  if (!entry || !entry.url) return { saved: false, bookmarks: [] };
+  const st = loadStore();
+  st.bookmarks = Array.isArray(st.bookmarks) ? st.bookmarks : [];
+  const idx = st.bookmarks.findIndex(b => b.url === entry.url);
+  let saved = false;
+  if (idx >= 0) {
+    st.bookmarks.splice(idx, 1);
+  } else {
+    st.bookmarks.push({ title: String(entry.title || entry.url).slice(0, 80), url: String(entry.url) });
+    st.bookmarks.sort((a, b) => a.title.localeCompare(b.title));
+    saved = true;
+  }
+  saveStore(st);
+  return { saved, bookmarks: st.bookmarks };
+});
+ipcMain.handle('store-save-autofill', (_, profile) => {
+  const st = loadStore();
+  st.autofill = Object.assign({ fullName: '', email: '', phone: '', address: '', city: '', state: '', pincode: '' }, profile || {});
+  saveStore(st);
+  return st.autofill;
+});
+ipcMain.handle('store-save-session-tabs', (_, tabsList) => {
+  const st = loadStore();
+  st.sessionTabs = Array.isArray(tabsList) ? tabsList.filter(t => !t.isVault).slice(0, 30) : [];
+  saveStore(st);
+  return true;
+});
+
+ipcMain.handle('ensure-partition', (_, part) => {
+  if (part && typeof part === 'string') {
+    setupPrivacyEngine(session.fromPartition(part));
+    return true;
+  }
+  return false;
+});
+
+// ===== LOCAL VIDEO PICKER FOR SHERSHA PLAYER =====
+ipcMain.handle('pick-local-media', async () => {
+  const res = await dialog.showOpenDialog(mainWindow, {
+    title: 'Select Video or Audio for Shersha Player',
+    properties: ['openFile'],
+    filters: [{ name: 'Media Files', extensions: ['mp4', 'mkv', 'webm', 'mov', 'avi', 'ts', 'mp3', 'm4a', 'wav', 'ogg'] }]
+  });
+  if (res.canceled || !res.filePaths || !res.filePaths[0]) return null;
+  const fp = res.filePaths[0];
+  return { filePath: fp, title: path.basename(fp) };
+});
+
+// ===== SHERSHA SHARE (OFFLINE LAN / WI-FI FILE TRANSFER SERVER) =====
+function getLocalLanIp() {
+  const nets = os.networkInterfaces();
+  for (const name of Object.keys(nets)) {
+    for (const net of nets[name] || []) {
+      if (net.family === 'IPv4' && !net.internal) return net.address;
+    }
+  }
+  return '127.0.0.1';
+}
+
+function getShareStatusObj() {
+  const ip = getLocalLanIp();
+  return {
+    running: !!shareServer,
+    url: shareServer ? `http://${ip}:${sharePort}` : '',
+    ip,
+    port: sharePort,
+    files: shareFiles.map((f, i) => ({ index: i, name: f.name, size: f.size }))
+  };
+}
+
+ipcMain.handle('share-status', () => getShareStatusObj());
+ipcMain.handle('share-pick-file', async () => {
+  const res = await dialog.showOpenDialog(mainWindow, {
+    title: 'Share File Over Wi-Fi / LAN',
+    properties: ['openFile', 'multiSelections']
+  });
+  if (!res.canceled && res.filePaths) {
+    for (const fp of res.filePaths) {
+      try {
+        const st = fs.statSync(fp);
+        if (!shareFiles.some(x => x.path === fp)) {
+          shareFiles.push({ path: fp, name: path.basename(fp), size: st.size });
+        }
+      } catch (_) {}
+    }
+  }
+  return getShareStatusObj();
+});
+
+ipcMain.handle('share-start', async () => {
+  if (shareServer) return getShareStatusObj();
+  shareServer = http.createServer((req, res) => {
+    try {
+      const reqUrl = new URL(req.url || '/', `http://localhost:${sharePort}`);
+      if (reqUrl.pathname.startsWith('/download/')) {
+        const idx = parseInt(reqUrl.pathname.replace('/download/', ''), 10);
+        const f = shareFiles[idx];
+        if (!f || !fs.existsSync(f.path)) {
+          res.writeHead(404); res.end('File not found'); return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'application/octet-stream',
+          'Content-Disposition': `attachment; filename="${encodeURIComponent(f.name)}"`,
+          'Content-Length': f.size
+        });
+        fs.createReadStream(f.path).pipe(res);
+        return;
+      }
+      if (req.method === 'POST' && reqUrl.pathname === '/upload') {
+        const fname = String(req.headers['x-filename'] || `Received_${Date.now()}.bin`).replace(/[^a-zA-Z0-9._ -]/g, '_');
+        const outDir = path.join(app.getPath('downloads'), 'Shersha_Share');
+        fs.mkdirSync(outDir, { recursive: true });
+        const ws = fs.createWriteStream(path.join(outDir, fname));
+        req.pipe(ws);
+        req.on('end', () => {
+          ws.end();
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ok: true, saved: fname }));
+        });
+        return;
+      }
+      // Mobile-friendly Shersha Share LAN UI
+      const rows = shareFiles.map((f, i) => `<a class="btn" href="/download/${i}">⬇ ${f.name} (${(f.size / 1048576).toFixed(1)} MB)</a>`).join('') || '<p style="color:#94a3b8">PC par koi file add nahi ki gayi hai abhi.</p>';
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shersha Share</title>
+      <style>body{background:#0f111a;color:#f8fafc;font-family:system-ui;padding:20px;max-width:520px;margin:auto}h2{color:#ff5500}.card{background:#181b28;border:1px solid #2c3147;border-radius:14px;padding:16px;margin-bottom:14px}.btn{display:block;background:#ff5500;color:#fff;text-decoration:none;padding:12px;border-radius:10px;margin:8px 0;font-weight:700;text-align:center}input[type=file]{width:100%;margin:10px 0}</style></head>
+      <body><h2>⚡ Shersha Share (Offline LAN)</h2>
+      <div class="card"><h3>Download from PC</h3>${rows}</div>
+      <div class="card"><h3>Send File to PC</h3><input type="file" id="f"><button class="btn" onclick="up()">⬆ Send to PC</button><p id="st" style="color:#10b981;font-size:13px"></p></div>
+      <script>async function up(){const f=document.getElementById('f').files[0];if(!f)return;document.getElementById('st').textContent='Sending '+f.name+'…';const r=await fetch('/upload',{method:'POST',headers:{'X-Filename':f.name},body:f});document.getElementById('st').textContent=r.ok?'✅ Saved in PC Downloads/Shersha_Share/':'Error';}</script></body></html>`);
+    } catch (err) {
+      res.writeHead(500); res.end(err.message);
+    }
+  });
+  await new Promise(resolve => shareServer.listen(sharePort, '0.0.0.0', resolve));
+  return getShareStatusObj();
+});
+
+ipcMain.handle('share-stop', () => {
+  if (shareServer) { try { shareServer.close(); } catch (_) {} shareServer = null; }
+  return getShareStatusObj();
 });
 
 app.whenReady().then(createWindow);

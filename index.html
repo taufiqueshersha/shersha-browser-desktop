@@ -178,6 +178,23 @@
   @keyframes shershaFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes shershaLoadSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
 
+
+  .offline-banner {
+    display: none; align-items: center; justify-content: center; gap: 12px;
+    background: linear-gradient(90deg, #7F1D1D, #9A3412); color: #FEF2F2;
+    padding: 7px 14px; font-size: 12px; font-weight: 600; border-bottom: 1px solid #F97316; z-index: 35;
+  }
+  .offline-banner.show { display: flex; }
+  .tab-pill.profile { border-top: 2px solid #38BDF8; color: #E0F2FE; }
+  .tab-pill.profile.active { background: #16253A; border-top: 2px solid #38BDF8; }
+  .set-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; border-bottom: 1px solid #2C3147; padding-bottom: 10px; }
+  .game-canvas { background: #0B0E17; border: 1px solid #334155; border-radius: 12px; display: block; margin: 10px auto; max-width: 100%; }
+  .star-btn { background: none; border: none; color: #94A3B8; cursor: pointer; font-size: 15px; padding: 0 3px; }
+  .star-btn.saved { color: #FBBF24; }
+  .priv-box { background: #0F111A; border: 1px solid #2C3147; border-radius: 12px; padding: 14px; font-size: 12px; color: #CBD5E1; line-height: 1.65; max-height: 300px; overflow-y: auto; }
+  .priv-box h4 { color: #FF8A4C; margin: 10px 0 4px; font-size: 12.5px; }
+  .bm-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 780px; }
+
   .toast { position: fixed; top: 56px; right: 18px; background: #0F172A; border: 1px solid #10B981; color: #F8FAFC; padding: 10px 16px; border-radius: 10px; font-size: 12px; font-weight: 600; z-index: 90; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
 </style>
 </head>
@@ -194,7 +211,8 @@
     <div class="splash-bar"><div class="splash-bar-fill"></div></div>
   </div>
   <div class="tab-strip" id="tabStrip">
-    <button class="new-tab-btn" onclick="createTab()" title="New Tab">+</button>
+    <button class="new-tab-btn" onclick="createTab()" title="New Persistent Tab">+</button>
+    <button class="pill-btn blue" style="padding:4px 9px;font-size:11px;" onclick="createProfileTab()" title="New Separate Login Session Tab">+ Profile</button>
   </div>
 
   <div class="toolbar" id="mainToolbar">
@@ -208,22 +226,32 @@
     <div class="url-box">
       <span id="urlLockIcon">🔒</span>
       <input id="urlInput" placeholder="Search privately or enter URL..." onkeydown="if(event.key==='Enter') navigate(this.value)">
+      <button class="star-btn" id="btnStarBm" onclick="toggleCurrentBookmark()" title="Save Bookmark">☆</button>
     </div>
     <button class="pill-btn" id="btnMediaGrab" onclick="openMediaGrabber()" title="1DM Video &amp; Audio Grabber">⬇ Videos <span class="badge badge-dark" id="mediaBadge">0</span></button>
     <button class="pill-btn" onclick="openDownloadsModal()" title="1DM Command Center">⬇ 1DM</button>
-    <button class="pill-btn" onclick="openFormToolsModal()" title="Shersha Form Tools &amp; Custom KB Compressor">🧰 Tools</button>
-    <button class="pill-btn purple" id="btnVault" onclick="openVaultModal()" title="Locked Vault Tab (Full Private + History Lock)">🔒 Vault</button>
+    <button class="pill-btn" onclick="openPlayerHub()" title="Shersha Player (Local &amp; Downloaded Media)">🎬 Player</button>
+    <button class="pill-btn" onclick="openShareModal()" title="Shersha Share (Offline Wi-Fi / LAN)">📡 Share</button>
+    <button class="pill-btn" onclick="openGamesModal()" title="Offline Games Arcade">🎮 Games</button>
+    <button class="pill-btn" onclick="openHistoryModal()" title="History &amp; Bookmarks A–Z">📜</button>
+    <button class="pill-btn" onclick="openFormToolsModal()" title="Form Tools, Autofill &amp; Exact-KB Compressor">🧰 Tools</button>
+    <button class="pill-btn purple" id="btnVault" onclick="openVaultModal()" title="Locked Vault Tab">🔒</button>
     <button class="pill-btn" onclick="toggleReadingMode()" title="Reading Mode">📖</button>
     <button class="pill-btn" onclick="printPage()" title="Print / Save PDF">🖨</button>
-    <button class="pill-btn" onclick="openUpdateModal()" title="Check for Updates">↻ Update</button>
-    <button class="pill-btn" onclick="openSettingsModal()" title="Settings">⚙</button>
+    <button class="pill-btn" onclick="openUpdateModal()" title="Check for Updates">↻</button>
+    <button class="pill-btn" onclick="openSettingsModal('general')" title="Full Settings &amp; Privacy Policy">⚙</button>
     <button class="pill-btn" style="color:#FF5252" onclick="shredData()" title="Shred Session Data">🔥</button>
+  </div>
+  <div class="offline-banner" id="offlineBanner">
+    <span>⚠ Internet disconnected — your tabs &amp; logins are safe. Auto-resume is ON.</span>
+    <button class="pill-btn orange" onclick="openGamesModal()">🎮 Play Offline Game</button>
+    <button class="pill-btn" onclick="retryActiveTab()">↻ Retry Now</button>
   </div>
 
   <div class="content-area" id="contentArea">
     <div class="home-dash" id="homeDash">
       <div class="logo-anim-wrap sm"><div class="logo-glow"></div><div class="logo-ring"></div><img class="logo-anim-img" src="assets/icon.png" alt="Shersha Browser"></div>
-      <h1 id="homeTitle">Shersha Browser Desktop <span id="verPill" class="badge" style="vertical-align:middle">v1.3.2</span></h1>
+      <h1 id="homeTitle">Shersha Browser Desktop <span id="verPill" class="badge" style="vertical-align:middle">v1.4.0</span></h1>
       <p id="homeSub" style="color:#FF5500;font-size:12.5px;">1DM Command Center • Form Tools + Exact-KB Compressor • Locked Vault Tabs • MX-Style Player • Auto-Update</p>
       <div class="stats-row">
         <div class="stat"><h2 id="stAds">0</h2><p>Ads &amp; Trackers</p></div>
@@ -237,9 +265,17 @@
         <button class="pill-btn" onclick="navigate('https://en.wikipedia.org')">Wikipedia</button>
         <button class="pill-btn" onclick="navigate('https://github.com')">GitHub</button>
         <button class="pill-btn orange" onclick="openDownloadsModal()">⬇ 1DM Center</button>
-        <button class="pill-btn blue" onclick="openFormToolsModal()">🧰 Form Tools</button>
+        <button class="pill-btn green" onclick="openPlayerHub()">🎬 Player</button>
+        <button class="pill-btn blue" onclick="openShareModal()">📡 Share (LAN)</button>
+        <button class="pill-btn" onclick="openGamesModal()">🎮 Offline Games</button>
+        <button class="pill-btn" onclick="openFormToolsModal()">🧰 Form Tools</button>
         <button class="pill-btn purple" onclick="openVaultModal()">🔒 Vault Tab</button>
+        <button class="pill-btn" onclick="openHistoryModal()">📜 History / A–Z</button>
       </div>
+      <div class="bm-row" id="homeBookmarks"></div>
+      <p style="font-size:11px;color:#64748B;margin-top:6px;">
+        © 2026 TAUFIQUE SHERSHA • <a href="#" style="color:#FF8A4C;text-decoration:none" onclick="openSettingsModal('privacy_policy');return false;">Privacy Policy</a> • <a href="#" style="color:#38BDF8;text-decoration:none" onclick="openUpdateModal();return false;">Check Updates</a>
+      </p>
     </div>
   </div>
 
@@ -270,7 +306,7 @@
   let customCompressKb = 1024;
   let isCustomKb = false;
   let lastClipboardUrl = '';
-  let appVersion = '1.3.2';
+  let appVersion = '1.4.0';
   let appSettings = { shieldsEnabled: true, httpsOnly: true, vpnProxyMode: false, unlockRightClickCopy: true, smartClipboardDetect: true, searchEngine: 'brave', adsBlocked: 0, httpsUpgrades: 0 };
 
   // Player state
@@ -357,24 +393,46 @@
   function activeWv() { return activeTab()?.wv; }
   function isYouTubeWatch(url) { return /(youtube\.com\/watch|youtube\.com\/shorts\/|youtu\.be\/)/i.test(String(url || '')); }
 
-  // STRICT VAULT TAB ISOLATION:
-  // If no explicit isVault is passed, inherit from the currently active tab.
-  function createTab(initialUrl = '', explicitVault = null) {
+  let profileSeq = 1;
+  let storeCache = { history: [], bookmarks: [], autofill: {}, sessionTabs: [] };
+  let activeSettingsTab = 'general';
+  let offlineAtTabUrl = '';
+
+  function createProfileTab() {
+    profileSeq += 1;
+    const part = 'persist:profile_' + Date.now().toString(36).slice(-4) + '_' + profileSeq;
+    window.shershaAPI.ensurePartition(part).catch(()=>{});
+    createTab('', false, part, 'Profile ' + profileSeq);
+    showToast('Opened separate login session tab!');
+  }
+
+  // STRICT VAULT + MULTI-LOGIN SESSION ISOLATION:
+  // Default normal tabs use 'persist:shersha_main' so logins stay saved across restarts.
+  // Separate Profile tabs use 'persist:profile_*' for simultaneous multi-account logins.
+  // Vault tabs use 'temp:vault' (in-memory isolated).
+  function createTab(initialUrl = '', explicitVault = null, explicitPartition = null, profileLabel = '') {
     const current = activeTab();
     const isVault = explicitVault !== null ? !!explicitVault : !!(current && current.isVault);
+    const partition = isVault ? 'temp:vault' : (explicitPartition || 'persist:shersha_main');
+    if (partition !== 'temp:vault' && partition !== 'persist:shersha_main') {
+      window.shershaAPI.ensurePartition(partition).catch(()=>{});
+    }
 
     const id = 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     const wv = document.createElement('webview');
     wv.setAttribute('allowpopups', '');
-    if (isVault) {
-      wv.setAttribute('partition', 'temp:vault');
-    }
+    wv.setAttribute('partition', partition);
+    wv.setAttribute('useragent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
     wv.style.visibility = 'hidden';
     wv.style.pointerEvents = 'none';
     wv.style.zIndex = '1';
     document.getElementById('contentArea').appendChild(wv);
 
-    const tab = { id, wv, wcId: null, isVault, title: isVault ? 'Locked Vault Tab' : 'New Private Tab', url: '', isHome: !initialUrl };
+    const tab = {
+      id, wv, wcId: null, isVault, partition, profileLabel,
+      title: isVault ? 'Locked Vault Tab' : (profileLabel ? `${profileLabel} Tab` : 'New Tab'),
+      url: '', isHome: !initialUrl
+    };
     tabs.push(tab);
 
     wv.addEventListener('dom-ready', () => {
@@ -384,7 +442,7 @@
     });
     wv.addEventListener('new-window', (e) => {
       e.preventDefault();
-      if (e.url) createTab(e.url, tab.isVault); // strictly stays in Vault if opened from Vault!
+      if (e.url) createTab(e.url, tab.isVault, tab.partition, tab.profileLabel);
     });
     wv.addEventListener('did-navigate', (e) => updateTabUrl(tab, e.url));
     wv.addEventListener('did-navigate-in-page', (e) => updateTabUrl(tab, e.url));
@@ -393,8 +451,17 @@
       if (appSettings.shieldsEnabled) {
         wv.executeJavaScript(`setInterval(()=>{const s=document.querySelector('.ytp-ad-skip-button,.ytp-skip-ad-button');if(s)s.click();const a=document.querySelector('.ad-showing video');if(a){a.muted=true;a.playbackRate=16;}},600);`).catch(()=>{});
       }
-      if (tab.isVault && tab.url && /^https?:\/\//i.test(tab.url)) {
-        window.shershaAPI.vaultAddHistory({ url: tab.url, title: tab.title });
+      if (tab.url && /^https?:\/\//i.test(tab.url)) {
+        if (tab.isVault) {
+          window.shershaAPI.vaultAddHistory({ url: tab.url, title: tab.title });
+        } else {
+          window.shershaAPI.storeAddHistory({ url: tab.url, title: tab.title }).catch(()=>{});
+          persistOpenTabs();
+        }
+        if (appSettings.autoCaptureForm !== false && !tab.isVault) {
+          // Soft form auto-capture hook (non-password fields only)
+          tab.wv.executeJavaScript(`(()=>{if(window.__shershaCap)return;window.__shershaCap=true;document.addEventListener('change',()=>{const d={};document.querySelectorAll('input,textarea').forEach(el=>{if(el.type==='password'||el.type==='file'||el.type==='hidden')return;const n=(el.name||el.id||el.placeholder||'').toLowerCase();const v=String(el.value||'').trim();if(!v)return;if(n.includes('email'))d.email=v;else if(n.includes('phone')||n.includes('mobile')||n.includes('tel'))d.phone=v;else if(n.includes('name'))d.fullName=v;else if(n.includes('pin')||n.includes('zip'))d.pincode=v;else if(n.includes('city'))d.city=v;else if(n.includes('state'))d.state=v;else if(n.includes('addr'))d.address=v;});if(Object.keys(d).length)localStorage.setItem('__shersha_last_cap',JSON.stringify(d));},true);})()`).catch(()=>{});
+        }
       }
       scanTabForVideos(tab);
     });
@@ -503,6 +570,7 @@
     document.getElementById('homeDash').style.display = cur?.isHome ? 'flex' : 'none';
     document.getElementById('urlInput').value = cur?.isHome ? '' : (cur?.url || '');
     refreshMediaIndicators();
+    refreshStarButton();
     renderTabs();
   }
 
@@ -524,9 +592,9 @@
     strip.innerHTML = '';
     tabs.forEach(t => {
       const el = document.createElement('div');
-      el.className = 'tab-pill' + (t.isVault ? ' vault' : '') + (t.id === activeId ? ' active' : '');
+      el.className = 'tab-pill' + (t.isVault ? ' vault' : (t.profileLabel ? ' profile' : '')) + (t.id === activeId ? ' active' : '');
       el.onclick = () => switchTab(t.id);
-      const icon = t.isVault ? '🔒' : '🛡';
+      const icon = t.isVault ? '🔒' : (t.profileLabel ? '👤' : '🛡');
       el.innerHTML = `<span>${icon} ${escapeHtml(t.title)}</span><button class="tab-close" onclick="closeTab('${t.id}', event)">✕</button>`;
       strip.appendChild(el);
     });
@@ -896,6 +964,7 @@
       <div class="row-gap">
         <button class="pill-btn blue" style="flex:1;padding:10px" onclick="saveFormDraft()">Save Draft</button>
         <button class="pill-btn green" style="flex:1;padding:10px" onclick="restoreFormDraft()">Restore Draft</button>
+        <button class="pill-btn orange" style="flex:1;padding:10px" onclick="runAutoFillProfile()">⚡ Auto-Fill Profile</button>
         <button class="pill-btn" style="padding:10px" onclick="clearFormDraft()">Clear Draft</button>
       </div>
 
@@ -1276,26 +1345,345 @@
     showToast('All browser & Vault session data shredded!');
   }
 
-  function openSettingsModal() {
+
+  // ===== SESSION RESTORE, BOOKMARKS, HISTORY & AUTOFILL =====
+  function persistOpenTabs() {
+    if (appSettings.restoreSession === false) return;
+    const snap = tabs.filter(t => !t.isVault).map(t => ({
+      url: t.url || '',
+      title: t.title || 'Tab',
+      partition: t.partition || 'persist:shersha_main',
+      profileLabel: t.profileLabel || '',
+      isHome: !!t.isHome
+    }));
+    window.shershaAPI.storeSaveSessionTabs(snap).catch(()=>{});
+  }
+
+  function renderHomeBookmarks() {
+    const el = document.getElementById('homeBookmarks');
+    if (!el) return;
+    const list = (storeCache.bookmarks || []).slice(0, 10);
+    el.innerHTML = list.map(b => `<button class="pill-btn" style="border-color:#334155" onclick="navigate('${escapeHtml(b.url).replace(/'/g, '')}')">⭐ ${escapeHtml(b.title.slice(0, 22))}</button>`).join('');
+  }
+
+  function refreshStarButton() {
+    const btn = document.getElementById('btnStarBm');
+    const t = activeTab();
+    if (!btn || !t || t.isHome) { if (btn) { btn.textContent = '☆'; btn.classList.remove('saved'); } return; }
+    const saved = (storeCache.bookmarks || []).some(b => b.url === t.url);
+    btn.textContent = saved ? '★' : '☆';
+    btn.classList.toggle('saved', saved);
+  }
+
+  async function toggleCurrentBookmark() {
+    const t = activeTab();
+    if (!t || t.isHome || !t.url) return;
+    const res = await window.shershaAPI.storeToggleBookmark({ title: t.title || t.url, url: t.url });
+    storeCache.bookmarks = res.bookmarks || [];
+    refreshStarButton();
+    renderHomeBookmarks();
+    showToast(res.saved ? '⭐ Bookmark saved (A–Z)!' : 'Bookmark removed');
+  }
+
+  async function openHistoryModal(tab = 'history') {
+    modalMode = 'history';
+    storeCache = await window.shershaAPI.storeGetAll();
+    const isBm = tab === 'bookmarks';
+    const histRows = (storeCache.history || []).slice(0, 80).map(h => `
+      <div class="dl-item"><div class="dl-row">
+        <div class="dl-info"><div class="dl-title">${escapeHtml(h.title)}</div><div class="dl-status" style="color:#94A3B8">${escapeHtml(h.url)} • ${escapeHtml(h.time)}</div></div>
+        <button class="pill-btn orange" onclick="navigate('${escapeHtml(h.url).replace(/'/g, '')}');closeModal()">Open</button>
+      </div></div>`).join('') || '<div class="empty-state">History khali hai.</div>';
+
+    const bmSorted = [...(storeCache.bookmarks || [])].sort((a, b) => a.title.localeCompare(b.title));
+    const bmRows = bmSorted.map(b => `
+      <div class="dl-item"><div class="dl-row">
+        <div class="dl-info"><div class="dl-title">⭐ ${escapeHtml(b.title)}</div><div class="dl-status" style="color:#38BDF8">${escapeHtml(b.url)}</div></div>
+        <button class="pill-btn orange" onclick="navigate('${escapeHtml(b.url).replace(/'/g, '')}');closeModal()">Open</button>
+      </div></div>`).join('') || '<div class="empty-state">Abhi koi bookmark saved nahi hai. URL bar me ☆ dabakar save karo.</div>';
+
+    openModal(`
+      <div class="modal-header"><h3>📜 History &amp; Bookmarks (A–Z)</h3><button class="close-x" onclick="closeModal()">✕</button></div>
+      <div class="row-gap" style="margin-bottom:12px;">
+        <button class="filter-chip ${!isBm?'active':''}" onclick="openHistoryModal('history')">History (${(storeCache.history||[]).length})</button>
+        <button class="filter-chip ${isBm?'active':''}" onclick="openHistoryModal('bookmarks')">Bookmarks A–Z (${bmSorted.length})</button>
+        <div style="flex:1"></div>
+        ${!isBm ? `<button class="pill-btn" onclick="window.shershaAPI.storeClearHistory().then(()=>openHistoryModal('history'))">Clear History</button>` : ''}
+      </div>
+      ${isBm ? bmRows : histRows}
+    `);
+  }
+
+  async function runAutoFillProfile() {
+    const wv = activeWv();
+    if (!wv) { showToast('Open a form page first'); return; }
+    storeCache = await window.shershaAPI.storeGetAll();
+    const p = storeCache.autofill || {};
+    const jsonP = JSON.stringify(p).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    const count = await wv.executeJavaScript(`(()=>{const p=JSON.parse('${jsonP}');let c=0;document.querySelectorAll('input,textarea').forEach(el=>{if(el.type==='password'||el.type==='file'||el.type==='hidden')return;const n=(el.name||el.id||el.placeholder||'').toLowerCase();let v='';if(p.email&&(n.includes('email')||el.type==='email'))v=p.email;else if(p.phone&&(n.includes('phone')||n.includes('mobile')||n.includes('tel')))v=p.phone;else if(p.fullName&&n.includes('name'))v=p.fullName;else if(p.pincode&&(n.includes('pin')||n.includes('zip')||n.includes('postal')))v=p.pincode;else if(p.city&&n.includes('city'))v=p.city;else if(p.state&&n.includes('state'))v=p.state;else if(p.address&&n.includes('addr'))v=p.address;if(v){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));c++;}});return c;})()`).catch(()=>0);
+    showToast(count ? `⚡ Auto-filled ${count} fields from profile!` : 'Save your profile in Settings → Autofill first');
+  }
+
+  // ===== SHERSHA PLAYER HUB =====
+  async function openPlayerHub() {
+    modalMode = 'playerhub';
+    const mediaDls = currentDownloads.filter(d => d.isDone && /\.(mp4|mkv|webm|mov|ts|mp3|m4a|wav)$/i.test(d.title || ''));
+    const rows = mediaDls.map(d => {
+      const ep = String(d.filePath || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      return `<div class="dl-item"><div class="dl-row"><div class="dl-info"><div class="dl-title">${escapeHtml(d.title)}</div><div class="dl-status">${escapeHtml(d.status)}</div></div><button class="pill-btn green" onclick="openPlayerModal('${ep}', '${escapeHtml(d.title).replace(/'/g,'')}')">▶ Play</button></div></div>`;
+    }).join('') || '<div class="empty-state">Downloaded media yaha dikhega — ya upar se PC ki koi bhi video/audio file select karo.</div>';
+
+    openModal(`
+      <div class="modal-header"><h3>🎬 Shersha Player (MX-Style)</h3><button class="close-x" onclick="closeModal()">✕</button></div>
+      <div class="modal-sub">Zoom 50%–400% (wheel/buttons) • A→B Repeat • Speed 0.5x–2x • Mute/Sound • Loop • PiP</div>
+      <button class="pill-btn orange" style="width:100%;padding:11px;margin-bottom:12px;" onclick="pickAndPlayLocal()">📂 Open Video / Audio File from PC</button>
+      <div class="sec-label">Downloaded Media (${mediaDls.length})</div>
+      ${rows}
+    `);
+  }
+  async function pickAndPlayLocal() {
+    const f = await window.shershaAPI.pickLocalMedia();
+    if (f && f.filePath) openPlayerModal(f.filePath, f.title);
+  }
+
+  // ===== SHERSHA SHARE (OFFLINE LAN / WI-FI FILE TRANSFER) =====
+  async function openShareModal() {
+    modalMode = 'share';
+    const st = await window.shershaAPI.shareStatus();
+    const fileRows = (st.files || []).map(f => `<div class="dl-item"><div class="dl-row"><div class="dl-info"><div class="dl-title">${escapeHtml(f.name)}</div><div class="dl-status">${(f.size/1048576).toFixed(2)} MB</div></div></div></div>`).join('') || '<div class="empty-state">Koi file selected nahi hai. Niche se files add karo.</div>';
+    openModal(`
+      <div class="modal-header"><h3>📡 Shersha Share (Offline Wi-Fi / LAN)</h3><button class="close-x" onclick="closeModal()">✕</button></div>
+      <div class="modal-sub">Same Wi-Fi ya Mobile Hotspot par bina internet ke PC ↔ Mobile high-speed file transfer.</div>
+      <div class="dl-item" style="text-align:center;">
+        <div style="font-size:12px;color:#94A3B8;margin-bottom:6px;">Status: <b style="color:${st.running?'#00C853':'#FBBF24'}">${st.running ? 'RUNNING' : 'STOPPED'}</b></div>
+        ${st.running ? `<div style="font-size:18px;font-weight:800;color:#FF8A4C;margin:6px 0;">${escapeHtml(st.url)}</div>
+        <button class="pill-btn" onclick="window.shershaAPI.copyText('${escapeHtml(st.url)}');showToast('LAN URL copied!')">Copy Mobile Link</button>` : '<div style="font-size:12px;color:#64748B;">Start Server dabakar mobile browser me link open karo.</div>'}
+      </div>
+      <div class="row-gap" style="margin:10px 0;">
+        ${st.running
+          ? `<button class="pill-btn red" style="flex:1;padding:10px" onclick="window.shershaAPI.shareStop().then(()=>openShareModal())">■ Stop Server</button>`
+          : `<button class="pill-btn green" style="flex:1;padding:10px" onclick="window.shershaAPI.shareStart().then(()=>openShareModal())">▶ Start LAN Share Server</button>`}
+        <button class="pill-btn blue" style="flex:1;padding:10px" onclick="window.shershaAPI.sharePickFile().then(()=>openShareModal())">+ Add Files to Share</button>
+      </div>
+      <div class="sec-label">Shared Files (${(st.files||[]).length})</div>
+      ${fileRows}
+    `);
+  }
+
+  // ===== OFFLINE GAMES ARCADE + AUTO-RESUME =====
+  let activeGameTimer = null;
+  function stopActiveGame() { if (activeGameTimer) { clearInterval(activeGameTimer); activeGameTimer = null; } }
+  function openGamesModal(game = 'runner') {
+    stopActiveGame();
+    modalMode = 'games';
+    openModal(`
+      <div class="modal-header"><h3>🎮 Shersha Offline Games</h3><button class="close-x" onclick="stopActiveGame();closeModal()">✕</button></div>
+      <div class="row-gap" style="margin-bottom:8px;">
+        <button class="filter-chip ${game==='runner'?'active':''}" onclick="openGamesModal('runner')">🦖 Shersha Runner</button>
+        <button class="filter-chip ${game==='snake'?'active':''}" onclick="openGamesModal('snake')">🐍 Turbo Snake</button>
+      </div>
+      <canvas id="gameCanvas" class="game-canvas" width="560" height="240"></canvas>
+      <div id="gameHint" style="text-align:center;font-size:12px;color:#94A3B8;">Space / Click canvas to jump!</div>
+    `);
+    if (game === 'runner') startRunnerGame();
+    else startSnakeGame();
+  }
+
+  function startRunnerGame() {
+    const cv = document.getElementById('gameCanvas');
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    let y = 180, vy = 0, obsX = 560, score = 0, alive = true;
+    const jump = () => { if (!alive) { y=180; vy=0; obsX=560; score=0; alive=true; return; } if (y >= 180) vy = -13; };
+    cv.onclick = jump;
+    window.onkeydown = (e) => { if (modalMode==='games' && e.code==='Space') { e.preventDefault(); jump(); } };
+    activeGameTimer = setInterval(() => {
+      if (modalMode !== 'games') { stopActiveGame(); return; }
+      ctx.fillStyle = '#0B0E17'; ctx.fillRect(0, 0, 560, 240);
+      ctx.fillStyle = '#334155'; ctx.fillRect(0, 212, 560, 3);
+      if (alive) {
+        vy += 0.85; y += vy; if (y > 180) { y = 180; vy = 0; }
+        obsX -= 6.5 + Math.min(5, score / 40);
+        if (obsX < -24) { obsX = 580 + Math.random() * 140; score += 10; }
+        if (obsX < 92 && obsX > 50 && y > 152) alive = false;
+      }
+      ctx.fillStyle = '#FF5500'; ctx.fillRect(60, y, 28, 32);
+      ctx.fillStyle = '#E11D48'; ctx.fillRect(obsX, 178, 22, 34);
+      ctx.fillStyle = '#F8FAFC'; ctx.font = 'bold 14px system-ui'; ctx.fillText(`Score: ${score}`, 16, 26);
+      if (!alive) { ctx.fillStyle = '#FBBF24'; ctx.font = 'bold 18px system-ui'; ctx.fillText('Game Over — Space/Click to Restart', 120, 118); }
+    }, 24);
+  }
+
+  function startSnakeGame() {
+    const cv = document.getElementById('gameCanvas');
+    if (!cv) return;
+    document.getElementById('gameHint').textContent = 'Arrow Keys to move! Click canvas to restart.';
+    const ctx = cv.getContext('2d');
+    let snake = [{x:10,y:6}], dir = {x:1,y:0}, food = {x:18,y:6}, score = 0, alive = true;
+    const reset = () => { snake = [{x:10,y:6}]; dir = {x:1,y:0}; food = {x:18,y:6}; score = 0; alive = true; };
+    cv.onclick = () => { if (!alive) reset(); };
+    window.onkeydown = (e) => {
+      if (modalMode !== 'games') return;
+      if (e.key==='ArrowUp' && dir.y===0) dir={x:0,y:-1};
+      if (e.key==='ArrowDown' && dir.y===0) dir={x:0,y:1};
+      if (e.key==='ArrowLeft' && dir.x===0) dir={x:-1,y:0};
+      if (e.key==='ArrowRight' && dir.x===0) dir={x:1,y:0};
+    };
+    activeGameTimer = setInterval(() => {
+      if (modalMode !== 'games') { stopActiveGame(); return; }
+      ctx.fillStyle = '#0B0E17'; ctx.fillRect(0, 0, 560, 240);
+      if (alive) {
+        const head = {x: (snake[0].x + dir.x + 28) % 28, y: (snake[0].y + dir.y + 12) % 12};
+        if (snake.some(s => s.x===head.x && s.y===head.y)) alive = false;
+        else {
+          snake.unshift(head);
+          if (head.x===food.x && head.y===food.y) { score += 10; food = {x: Math.floor(Math.random()*28), y: Math.floor(Math.random()*12)}; }
+          else snake.pop();
+        }
+      }
+      ctx.fillStyle = '#00C853'; snake.forEach(s => ctx.fillRect(s.x*20+1, s.y*20+1, 18, 18));
+      ctx.fillStyle = '#FF5500'; ctx.fillRect(food.x*20+2, food.y*20+2, 16, 16);
+      ctx.fillStyle = '#F8FAFC'; ctx.font = 'bold 13px system-ui'; ctx.fillText(`Score: ${score}`, 10, 18);
+      if (!alive) { ctx.fillStyle = '#FBBF24'; ctx.font = 'bold 18px system-ui'; ctx.fillText('Game Over — Click Canvas to Restart', 110, 125); }
+    }, 115);
+  }
+
+  function retryActiveTab() {
+    const t = activeTab();
+    if (t && !t.isHome && t.wv) {
+      if (t.url) t.wv.loadURL(t.url);
+      else t.wv.reload();
+    }
+  }
+
+  window.addEventListener('offline', () => {
+    const b = document.getElementById('offlineBanner');
+    if (b) b.classList.add('show');
+    offlineAtTabUrl = activeTab()?.url || '';
+    showToast('Internet offline — auto-resume armed');
+  });
+  window.addEventListener('online', () => {
+    const b = document.getElementById('offlineBanner');
+    if (b) b.classList.remove('show');
+    showToast('Internet back! Resuming your tab…');
+    if (appSettings.autoResumeOnline !== false) {
+      const t = activeTab();
+      if (t && !t.isHome && (t.url || offlineAtTabUrl)) {
+        t.wv.loadURL(t.url || offlineAtTabUrl);
+      }
+      window.shershaAPI.resumeAllDownloads().catch(()=>{});
+    }
+  });
+  async function openSettingsModal(tab = activeSettingsTab || 'general') {
+    activeSettingsTab = tab;
     modalMode = 'settings';
+    storeCache = await window.shershaAPI.storeGetAll();
+    const af = storeCache.autofill || {};
+    const tabsBar = `
+      <div class="set-tabs">
+        <button class="filter-chip ${tab==='general'?'active':''}" onclick="openSettingsModal('general')">General</button>
+        <button class="filter-chip ${tab==='privacy'?'active':''}" onclick="openSettingsModal('privacy')">Privacy &amp; Security</button>
+        <button class="filter-chip ${tab==='downloads'?'active':''}" onclick="openSettingsModal('downloads')">Speed &amp; Downloads</button>
+        <button class="filter-chip ${tab==='autofill'?'active':''}" onclick="openSettingsModal('autofill')">Autofill Profile</button>
+        <button class="filter-chip ${tab==='privacy_policy'?'active':''}" onclick="openSettingsModal('privacy_policy')">Privacy Policy</button>
+      </div>`;
+
+    let body = '';
+    if (tab === 'general') {
+      body = `
+        <div class="dl-item"><div class="dl-row"><span>Default Search Engine</span>
+          <select onchange="appSettings.searchEngine=this.value;window.shershaAPI.updateSettings(appSettings)" style="background:#0F111A;color:#fff;padding:6px;border-radius:6px;border:1px solid #334155">
+            <option value="brave" ${appSettings.searchEngine==='brave'?'selected':''}>Brave Search</option>
+            <option value="duckduckgo" ${appSettings.searchEngine==='duckduckgo'?'selected':''}>DuckDuckGo</option>
+            <option value="google" ${appSettings.searchEngine==='google'?'selected':''}>Google</option>
+          </select>
+        </div></div>
+        <div class="dl-item"><div class="dl-row"><span>Restore Open Tabs &amp; Logins on Startup</span><input type="checkbox" ${appSettings.restoreSession!==false?'checked':''} onchange="appSettings.restoreSession=this.checked;window.shershaAPI.updateSettings(appSettings)"></div></div>
+        <div class="dl-item"><div class="dl-row"><span>Auto-Resume Tabs When Internet Returns</span><input type="checkbox" ${appSettings.autoResumeOnline!==false?'checked':''} onchange="appSettings.autoResumeOnline=this.checked;window.shershaAPI.updateSettings(appSettings)"></div></div>
+        <div class="dl-item"><div class="dl-row"><span>Auto-Capture Form Fields (Non-Password)</span><input type="checkbox" ${appSettings.autoCaptureForm!==false?'checked':''} onchange="appSettings.autoCaptureForm=this.checked;window.shershaAPI.updateSettings(appSettings)"></div></div>
+        <div class="row-gap" style="margin-top:10px;">
+          <button class="pill-btn orange" style="flex:1;padding:10px" onclick="openUpdateModal()">↻ Check for Updates (v${escapeHtml(appVersion)})</button>
+          <button class="pill-btn blue" style="flex:1;padding:10px" onclick="createProfileTab();closeModal()">+ New Profile Login Tab</button>
+        </div>`;
+    } else if (tab === 'privacy') {
+      body = `
+        <div class="dl-item"><div class="dl-row"><span>Ad &amp; Tracker Shields (YouTube-Safe)</span><input type="checkbox" ${appSettings.shieldsEnabled?'checked':''} onchange="toggleShields()"></div></div>
+        <div class="dl-item"><div class="dl-row"><span>HTTPS-Only Mode (LAN Safe)</span><input type="checkbox" ${appSettings.httpsOnly?'checked':''} onchange="appSettings.httpsOnly=this.checked;window.shershaAPI.updateSettings(appSettings)"></div></div>
+        <div class="dl-item"><div class="dl-row"><span>Unlock Right-Click, Copy &amp; DevTools (Global)</span><input type="checkbox" ${appSettings.unlockRightClickCopy!==false?'checked':''} onchange="toggleUnlockCopy()"></div></div>
+        <div class="dl-item"><div class="dl-row"><span>Do Not Track Header</span><input type="checkbox" ${appSettings.doNotTrack!==false?'checked':''} onchange="appSettings.doNotTrack=this.checked;window.shershaAPI.updateSettings(appSettings)"></div></div>
+        <div class="row-gap" style="margin-top:10px;">
+          <button class="pill-btn purple" style="flex:1;padding:10px" onclick="openVaultModal()">🔒 Manage Vault PIN</button>
+          <button class="pill-btn red" style="flex:1;padding:10px" onclick="shredData();closeModal()">🔥 Shred All Data</button>
+        </div>`;
+    } else if (tab === 'downloads') {
+      body = `
+        <div class="dl-item"><div class="dl-row"><span>Ultra-Turbo Parallel Threads</span>
+          <select onchange="appSettings.parallelThreads=Number(this.value);window.shershaAPI.updateSettings(appSettings);showToast('Speed set to '+this.value+'x Parallel!')" style="background:#0F111A;color:#fff;padding:6px;border-radius:6px;border:1px solid #334155">
+            <option value="4" ${appSettings.parallelThreads==4?'selected':''}>4x Standard</option>
+            <option value="8" ${appSettings.parallelThreads==8?'selected':''}>8x Turbo</option>
+            <option value="16" ${!appSettings.parallelThreads||appSettings.parallelThreads==16?'selected':''}>16x Ultra-Turbo (Recommended)</option>
+            <option value="24" ${appSettings.parallelThreads==24?'selected':''}>24x Extreme Max</option>
+          </select>
+        </div></div>
+        <div class="dl-item"><div class="dl-row"><span>Smart Clipboard Link Detect</span><input type="checkbox" ${appSettings.smartClipboardDetect?'checked':''} onchange="appSettings.smartClipboardDetect=this.checked;window.shershaAPI.updateSettings(appSettings)"></div></div>
+        <div class="row-gap" style="margin-top:10px;">
+          <button class="pill-btn orange" style="flex:1;padding:10px" onclick="window.shershaAPI.openDownloadsFolder()">Open Downloads Folder</button>
+          <button class="pill-btn blue" style="flex:1;padding:10px" onclick="openDownloadsModal()">Open 1DM Center</button>
+        </div>`;
+    } else if (tab === 'autofill') {
+      body = `
+        <div class="modal-sub">Save your profile once — Form Tools me 1-click Auto-Fill ho jayega.</div>
+        <div class="grid-2">
+          <input class="input-dark" id="afName" placeholder="Full Name" value="${escapeHtml(af.fullName||'')}">
+          <input class="input-dark" id="afPhone" placeholder="Mobile Number" value="${escapeHtml(af.phone||'')}">
+          <input class="input-dark" id="afEmail" placeholder="Email Address" value="${escapeHtml(af.email||'')}">
+          <input class="input-dark" id="afPin" placeholder="PIN Code" value="${escapeHtml(af.pincode||'')}">
+          <input class="input-dark" id="afCity" placeholder="City / District" value="${escapeHtml(af.city||'')}">
+          <input class="input-dark" id="afState" placeholder="State" value="${escapeHtml(af.state||'')}">
+        </div>
+        <input class="input-dark" id="afAddr" style="margin-top:8px" placeholder="Full Address" value="${escapeHtml(af.address||'')}">
+        <div class="row-gap" style="margin-top:12px;">
+          <button class="pill-btn green" style="flex:1;padding:10px" onclick="saveAutofillUI()">💾 Save Autofill Profile</button>
+          <button class="pill-btn orange" style="flex:1;padding:10px" onclick="runAutoFillProfile()">⚡ Auto-Fill Current Page</button>
+        </div>`;
+    } else {
+      body = `
+        <div class="priv-box">
+          <h4 style="margin-top:0">Shersha Browser Suite — Privacy Policy</h4>
+          <p>Effective Date: 2026 • Developer: <b>Taufique Shersha</b></p>
+          <h4>1. Local-First Privacy</h4>
+          <p>Shersha Browser Desktop stores your browsing history, bookmarks, autofill profile, open tab sessions, Vault PIN hash (SHA-256 salted), and compressed images <b>locally on your own PC</b>. We never sell or transmit your personal browsing data to any third-party server.</p>
+          <h4>2. Vault Tab Isolation</h4>
+          <p>Locked Vault tabs run inside an isolated in-memory session (<code>temp:vault</code>) that never shares cookies or history with regular browsing tabs.</p>
+          <h4>3. Shersha Share (Offline LAN)</h4>
+          <p>File transfers via Shersha Share happen directly over your local Wi-Fi/hotspot between your devices — no files pass through external cloud servers.</p>
+          <h4>4. Ad &amp; Tracker Shields</h4>
+          <p>Known advertising and tracking domains are blocked locally while keeping core video streaming and government portals stable.</p>
+          <h4>5. Software Updates &amp; Safety</h4>
+          <p>Update checks connect directly to official GitHub Releases for <b>taufiqueshersha/shersha-browser-desktop</b>. No DRM bypass is supported.</p>
+          <p style="margin-top:12px;color:#FF8A4C;font-weight:700;">© 2026 TAUFIQUE SHERSHA</p>
+        </div>`;
+    }
+
     openModal(`
       <div class="modal-header"><h3>⚙ Shersha Settings (v${escapeHtml(appVersion)})</h3><button class="close-x" onclick="closeModal()">✕</button></div>
-      <div class="dl-item"><div class="dl-row"><span>Default Search Engine</span>
-        <select onchange="appSettings.searchEngine=this.value;window.shershaAPI.updateSettings(appSettings)" style="background:#0F111A;color:#fff;padding:6px;border-radius:6px;border:1px solid #334155">
-          <option value="brave" ${appSettings.searchEngine==='brave'?'selected':''}>Brave Search</option>
-          <option value="duckduckgo" ${appSettings.searchEngine==='duckduckgo'?'selected':''}>DuckDuckGo</option>
-          <option value="google" ${appSettings.searchEngine==='google'?'selected':''}>Google</option>
-        </select>
-      </div></div>
-      <div class="dl-item"><div class="dl-row"><span>HTTPS-Only Mode</span><input type="checkbox" ${appSettings.httpsOnly?'checked':''} onchange="appSettings.httpsOnly=this.checked;window.shershaAPI.updateSettings(appSettings)"></div></div>
-      <div class="dl-item"><div class="dl-row"><span>Ad &amp; Tracker Shields</span><input type="checkbox" ${appSettings.shieldsEnabled?'checked':''} onchange="toggleShields()"></div></div>
-      <div class="dl-item"><div class="dl-row"><span>Unlock Right-Click &amp; Copy</span><input type="checkbox" ${appSettings.unlockRightClickCopy!==false?'checked':''} onchange="toggleUnlockCopy()"></div></div>
-      <div class="dl-item"><div class="dl-row"><span>Smart Clipboard Link Detect</span><input type="checkbox" ${appSettings.smartClipboardDetect?'checked':''} onchange="toggleSmartClipboard()"></div></div>
-      <div class="row-gap" style="margin-top:10px;">
-        <button class="pill-btn orange" style="flex:1" onclick="openUpdateModal()">↻ Check for Updates</button>
-        <button class="pill-btn purple" style="flex:1" onclick="openVaultModal()">🔒 Manage Vault PIN</button>
-      </div>
-    `);
+      ${tabsBar}
+      ${body}
+    `, true);
+  }
+
+  async function saveAutofillUI() {
+    const profile = {
+      fullName: document.getElementById('afName')?.value || '',
+      phone: document.getElementById('afPhone')?.value || '',
+      email: document.getElementById('afEmail')?.value || '',
+      pincode: document.getElementById('afPin')?.value || '',
+      city: document.getElementById('afCity')?.value || '',
+      state: document.getElementById('afState')?.value || '',
+      address: document.getElementById('afAddr')?.value || ''
+    };
+    storeCache.autofill = await window.shershaAPI.storeSaveAutofill(profile);
+    showToast('✅ Autofill Profile saved locally!');
   }
 
   function openModal(html, wide = false) {
@@ -1349,8 +1737,20 @@
   });
   window.shershaAPI.onOpenNewTab(url => createTab(url));
 
-  createTab();
-  setTimeout(() => { const sp = document.getElementById('splashOverlay'); if (sp) sp.classList.add('hide'); }, 1350);
+  (async () => {
+    try {
+      storeCache = await window.shershaAPI.storeGetAll();
+      renderHomeBookmarks();
+      if (appSettings.restoreSession !== false && Array.isArray(storeCache.sessionTabs) && storeCache.sessionTabs.length > 0) {
+        storeCache.sessionTabs.forEach(st => createTab(st.isHome ? '' : (st.url || ''), false, st.partition || 'persist:shersha_main', st.profileLabel || ''));
+      } else {
+        createTab('', false, 'persist:shersha_main', '');
+      }
+    } catch (_) {
+      createTab('', false, 'persist:shersha_main', '');
+    }
+    setTimeout(() => { const sp = document.getElementById('splashOverlay'); if (sp) sp.classList.add('hide'); }, 1250);
+  })();
 </script>
 </body>
 </html>
