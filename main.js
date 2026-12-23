@@ -746,7 +746,7 @@ app.on('web-contents-created', (_, contents) => {
             { label: 'Save Form Draft (This Page)', click: () => contents.executeJavaScript(SAVE_DRAFT_JS).catch(() => {}) },
             { label: 'Restore Form Draft (This Page)', click: () => contents.executeJavaScript(RESTORE_DRAFT_JS).catch(() => {}) },
             { type: 'separator' },
-            { label: 'Image Compressor (50 / 100 / 200 KB)', click: () => openImageCompressorWindow() }
+            { label: 'Image Compressor (50K–500K / Custom KB)', click: () => openImageCompressorWindow() }
           ]
         },
         {
