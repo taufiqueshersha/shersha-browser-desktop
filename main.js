@@ -1424,11 +1424,16 @@ ipcMain.handle('download-and-install-update', async (_, { downloadUrl, assetName
       }
     }
     await new Promise(resolve => ws.end(resolve));
-    emit({ stage: 'installing', progress: 100, text: 'Launching installer…' });
+    emit({ stage: 'installing', progress: 100, text: 'Launching installer & closing app to finish update…' });
     const openErr = await shell.openPath(outPath);
     if (openErr) {
       return { ok: false, error: openErr, filePath: outPath };
     }
+    // Quit running instance so NSIS Setup Installer can replace EXE without file lock error
+    setTimeout(() => {
+      try { if (shareServer) shareServer.close(); } catch (_) {}
+      try { app.exit(0); } catch (_) { app.quit(); }
+    }, 800);
     return { ok: true, filePath: outPath };
   } catch (err) {
     emit({ stage: 'error', progress: 0, text: err.message });

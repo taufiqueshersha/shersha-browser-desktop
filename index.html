@@ -251,7 +251,7 @@
   <div class="content-area" id="contentArea">
     <div class="home-dash" id="homeDash">
       <div class="logo-anim-wrap sm"><div class="logo-glow"></div><div class="logo-ring"></div><img class="logo-anim-img" src="assets/icon.png" alt="Shersha Browser"></div>
-      <h1 id="homeTitle">Shersha Browser Desktop <span id="verPill" class="badge" style="vertical-align:middle">v1.4.0</span></h1>
+      <h1 id="homeTitle">Shersha Browser Desktop <span id="verPill" class="badge" style="vertical-align:middle">v1.4.1</span></h1>
       <p id="homeSub" style="color:#FF5500;font-size:12.5px;">1DM Command Center • Form Tools + Exact-KB Compressor • Locked Vault Tabs • MX-Style Player • Auto-Update</p>
       <div class="stats-row">
         <div class="stat"><h2 id="stAds">0</h2><p>Ads &amp; Trackers</p></div>
@@ -306,7 +306,7 @@
   let customCompressKb = 1024;
   let isCustomKb = false;
   let lastClipboardUrl = '';
-  let appVersion = '1.4.0';
+  let appVersion = '1.4.1';
   let appSettings = { shieldsEnabled: true, httpsOnly: true, vpnProxyMode: false, unlockRightClickCopy: true, smartClipboardDetect: true, searchEngine: 'brave', adsBlocked: 0, httpsUpgrades: 0 };
 
   // Player state
@@ -1294,7 +1294,7 @@
       assetName: info.assetName
     });
     if (res && res.ok) {
-      if (txt) txt.textContent = '✅ Downloaded! Installer launch ho gaya hai.';
+      if (txt) txt.textContent = '✅ Downloaded! Installer launch ho raha hai — update complete karne ke liye app automatically close hoga.';
       if (fill) fill.style.width = '100%';
       if (btn) btn.textContent = 'Installer Launched';
       showToast('Update installer launched!');
