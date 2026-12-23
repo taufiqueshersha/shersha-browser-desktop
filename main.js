@@ -2,13 +2,76 @@ const { app, BrowserWindow, ipcMain, session, dialog, Menu, shell, Tray, clipboa
 const path = require('path');
 const fs = require('fs');
 const { URL } = require('url');
+const crypto = require('crypto');
 
 let mainWindow;
 let tray = null;
 const downloadsMap = new Map();
 const pauseFlags = new Map();
+const activeRunTokens = new Map();
+let tokenSeq = 0;
 const detectedMediaByWc = new Map();
 const hlsInspectedUrls = new Set();
+let vaultUnlocked = false;
+const vaultConfiguredSessions = new Set();
+
+function nextRunToken(id) {
+  tokenSeq += 1;
+  const tok = tokenSeq;
+  activeRunTokens.set(id, tok);
+  return tok;
+}
+
+function isRunValid(id, tok) {
+  return activeRunTokens.get(id) === tok && !pauseFlags.get(id);
+}
+
+function classifyDownloadCategory(nameOrUrl) {
+  const s = String(nameOrUrl || '').toLowerCase();
+  if (/\.(mp4|webm|mkv|mov|m4v|avi|flv|ts|m3u8)(\?|#|$)/.test(s)) return 'video';
+  if (/\.(mp3|m4a|aac|ogg|opus|wav)(\?|#|$)/.test(s)) return 'audio';
+  if (/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|csv)(\?|#|$)/.test(s)) return 'docs';
+  if (/\.(jpg|jpeg|png|webp|gif|bmp|svg)(\?|#|$)/.test(s)) return 'images';
+  if (/\.(zip|rar|7z|tar|gz|apk|exe|msi)(\?|#|$)/.test(s)) return 'zip';
+  return 'video';
+}
+
+function vaultFilePath() {
+  return path.join(app.getPath('userData'), 'vault.json');
+}
+
+function loadVaultData() {
+  try {
+    const fp = vaultFilePath();
+    if (fs.existsSync(fp)) {
+      return JSON.parse(fs.readFileSync(fp, 'utf8'));
+    }
+  } catch (_) {}
+  return { pinHash: '', salt: '', history: [] };
+}
+
+function saveVaultData(data) {
+  try {
+    fs.writeFileSync(vaultFilePath(), JSON.stringify(data, null, 2), 'utf8');
+  } catch (_) {}
+}
+
+function hashVaultPin(pin, salt) {
+  return crypto.createHash('sha256').update(`${salt}:${String(pin || '')}`).digest('hex');
+}
+
+function compareSemver(a, b) {
+  const pa = String(a || '0.0.0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+  const pb = String(b || '0.0.0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length, 3);
+  for (let i = 0; i < len; i++) {
+    const x = pa[i] || 0;
+    const y = pb[i] || 0;
+    if (x > y) return 1;
+    if (x < y) return -1;
+  }
+  return 0;
+}
 
 const BLOCKED_HOSTS = [
   'doubleclick.net', 'adservice.google.com', 'googlesyndication.com',
@@ -26,6 +89,7 @@ const AUDIO_EXT_RE = /\.(mp3|m4a|aac|ogg|opus|wav)(\?|$|#)/i;
 const HLS_EXT_RE = /\.(m3u8)(\?|$|#)/i;
 const DASH_EXT_RE = /\.(mpd)(\?|$|#)/i;
 const SKIP_SEG_RE = /\.(ts|m4s|cmfv|cmfa)(\?|$|#)/i;
+const JUNK_MEDIA_RE = /(\/init\.mp4|\.(html|htm|json|xml|txt|js|css)(\?|#|$))/i;
 const DRM_KEY_RE = /(SAMPLE-AES|cbcs|widevine|fairplay|playready|com\.apple\.streamingkeydelivery)/i;
 
 let settings = {
@@ -34,6 +98,7 @@ let settings = {
   httpsOnly: true,
   block3pCookies: false,
   vpnProxyMode: false,
+  smartClipboardDetect: true,
   searchEngine: 'brave',
   adsBlocked: 0,
   httpsUpgrades: 0
@@ -58,7 +123,8 @@ function createWindow() {
   });
 
   mainWindow.loadFile('index.html');
-  setupPrivacyEngine();
+  setupPrivacyEngine(session.defaultSession);
+  setupPrivacyEngine(session.fromPartition('temp:vault'));
 }
 
 function getHeader(headers, name) {
@@ -124,6 +190,7 @@ function addDetectedMedia(wcId, item) {
   if (!wcId || !item || !item.url) return;
   if (!/^https?:\/\//i.test(item.url)) return;
   if (item.url.includes('googlevideo.com/videoplayback')) return; // Handled cleanly by YouTube InnerTube extractor
+  if (JUNK_MEDIA_RE.test(item.url)) return;
 
   let list = detectedMediaByWc.get(wcId) || [];
   const normUrl = item.url.split('#')[0];
@@ -191,6 +258,8 @@ async function inspectHlsManifest(wcId, manifestUrl, meta) {
           const absUrl = new URL(nextUrl, manifestUrl).href;
           const resMatch = info.match(/RESOLUTION=(\d+)x(\d+)/i);
           const bwMatch = info.match(/BANDWIDTH=(\d+)/i);
+          const audioGrp = info.match(/AUDIO="([^"]+)"/i);
+          const hasSeparateAudio = !!(audioGrp && lines.some(l => l.startsWith('#EXT-X-MEDIA:') && l.includes('TYPE=AUDIO') && l.includes(`GROUP-ID="${audioGrp[1]}"`)));
           const w = resMatch ? Number(resMatch[1]) : 0;
           const h = resMatch ? Number(resMatch[2]) : 0;
           const bw = bwMatch ? Number(bwMatch[1]) : 0;
@@ -206,6 +275,7 @@ async function inspectHlsManifest(wcId, manifestUrl, meta) {
             category: 'hls',
             isHls: true,
             sizeBytes: 0,
+            hasSeparateAudio,
             referer: meta.referer || '',
             userAgent: meta.userAgent || ''
           });
@@ -239,8 +309,8 @@ async function inspectHlsManifest(wcId, manifestUrl, meta) {
   } catch (_) {}
 }
 
-function setupPrivacyEngine() {
-  const ses = session.defaultSession;
+function setupPrivacyEngine(sesRef) {
+  const ses = sesRef || session.defaultSession;
 
   // Ad & Tracker Blocker + HTTPS Upgrade
   ses.webRequest.onBeforeRequest({ urls: ['*://*/*'] }, (details, callback) => {
@@ -276,6 +346,7 @@ function setupPrivacyEngine() {
       if (BLOCKED_HOSTS.some(h => lowUrl.includes(h))) return callback({});
       if (lowUrl.includes('googlevideo.com/videoplayback')) return callback({});
       if (SKIP_SEG_RE.test(lowUrl)) return callback({});
+      if (JUNK_MEDIA_RE.test(lowUrl)) return callback({});
 
       const ctype = getHeader(details.responseHeaders, 'content-type').toLowerCase();
       const clenStr = getHeader(details.responseHeaders, 'content-length');
@@ -802,10 +873,11 @@ function buildHeaders(rec, extra = {}) {
   return h;
 }
 
-// 8x Parallel Segmented + HLS 4x Segment Downloader with Pause/Resume
-function startTurboDownload({ url, filename, userAgent, referer, isHls }) {
+// 8x Parallel Segmented + HLS 4x Segment Downloader with Run-Token Duplicate/Pause Guard
+function startTurboDownload({ url, filename, userAgent, referer, isHls, category, hasSeparateAudio }) {
   const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   pauseFlags.set(id, false);
+  const tok = nextRunToken(id);
   const dlDir = app.getPath('downloads');
   const safeName = String(filename || `Shersha_${Date.now()}.mp4`).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_');
   const rec = {
@@ -814,6 +886,8 @@ function startTurboDownload({ url, filename, userAgent, referer, isHls }) {
     progress: 0, bytesDownloaded: 0, totalBytes: 0,
     isPaused: false, isDone: false,
     isHls: !!isHls || HLS_EXT_RE.test(String(url || '')),
+    hasSeparateAudio: !!hasSeparateAudio,
+    category: category || classifyDownloadCategory(safeName || url),
     hlsIndex: 0,
     userAgent: userAgent || 'Mozilla/5.0',
     referer: referer || ''
@@ -821,10 +895,11 @@ function startTurboDownload({ url, filename, userAgent, referer, isHls }) {
   downloadsMap.set(id, rec);
   emitDownloads();
   if (rec.isHls) {
-    runHlsDownload(rec, 0);
+    runHlsDownload(rec, 0, tok);
   } else {
-    runDownload(rec, 0);
+    runDownload(rec, 0, tok);
   }
+  return rec;
 }
 
 function emitDownloads() {
@@ -833,10 +908,24 @@ function emitDownloads() {
   }
 }
 
-async function runHlsDownload(rec, startIdx) {
+async function fetchWithRetry(url, opts, retries = 3) {
+  let lastErr = null;
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(url, opts);
+      if (res.ok) return res;
+      lastErr = new Error(`HTTP ${res.status}`);
+    } catch (err) {
+      lastErr = err;
+    }
+    if (attempt < retries) await new Promise(r => setTimeout(r, 350 * attempt));
+  }
+  throw lastErr || new Error('Network error');
+}
+
+async function runHlsDownload(rec, startIdx, tok) {
   try {
-    const res = await fetch(rec.url, { headers: buildHeaders(rec), redirect: 'follow' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const res = await fetchWithRetry(rec.url, { headers: buildHeaders(rec), redirect: 'follow' }, 2);
     const text = await res.text();
     if (DRM_KEY_RE.test(text)) {
       throw new Error('DRM protected stream');
@@ -857,24 +946,30 @@ async function runHlsDownload(rec, startIdx) {
     const batchSize = 4;
 
     for (let i = startIdx; i < segments.length; i += batchSize) {
-      if (pauseFlags.get(rec.id)) {
+      if (!isRunValid(rec.id, tok)) {
         ws.end();
-        rec.hlsIndex = i;
-        rec.isPaused = true;
-        rec.bytesDownloaded = downloaded;
-        rec.progress = Math.floor((i * 100) / segments.length);
-        rec.status = `Paused (Seg ${i}/${segments.length} • ${(downloaded / 1048576).toFixed(1)} MB)`;
-        emitDownloads();
+        if (activeRunTokens.get(rec.id) === tok) {
+          rec.hlsIndex = i;
+          rec.isPaused = true;
+          rec.bytesDownloaded = downloaded;
+          rec.progress = Math.floor((i * 100) / segments.length);
+          rec.status = `Paused (Seg ${i}/${segments.length} • ${(downloaded / 1048576).toFixed(1)} MB)`;
+          emitDownloads();
+        }
         return;
       }
 
       const slice = segments.slice(i, i + batchSize);
       const buffers = await Promise.all(slice.map(async (segUrl) => {
-        const sr = await fetch(segUrl, { headers: buildHeaders(rec) });
-        if (!sr.ok) throw new Error(`Segment HTTP ${sr.status}`);
+        const sr = await fetchWithRetry(segUrl, { headers: buildHeaders(rec) }, 3);
         const ab = await sr.arrayBuffer();
         return Buffer.from(ab);
       }));
+
+      if (!isRunValid(rec.id, tok)) {
+        ws.end();
+        return;
+      }
 
       for (const buf of buffers) {
         ws.write(buf);
@@ -891,30 +986,41 @@ async function runHlsDownload(rec, startIdx) {
       if (now - lastTime >= 600 || doneCount === segments.length) {
         lastBytes = downloaded;
         lastTime = now;
-        rec.status = `${rec.progress}% • Seg ${doneCount}/${segments.length} • ${(downloaded / 1048576).toFixed(1)} MB • ${spd.toFixed(1)} MB/s [HLS 4x]`;
+        const audioWarn = rec.hasSeparateAudio ? ' • No Audio' : '';
+        rec.status = `${rec.progress}% • Seg ${doneCount}/${segments.length} • ${(downloaded / 1048576).toFixed(1)} MB • ${spd.toFixed(1)} MB/s [HLS 4x]${audioWarn}`;
         emitDownloads();
       }
     }
 
     ws.end();
-    rec.isDone = true;
-    rec.progress = 100;
-    rec.bytesDownloaded = downloaded;
-    rec.totalBytes = downloaded;
-    rec.status = `Saved in Downloads (${(downloaded / 1048576).toFixed(1)} MB)`;
-    emitDownloads();
+    if (activeRunTokens.get(rec.id) === tok) {
+      rec.isDone = true;
+      rec.isPaused = false;
+      rec.progress = 100;
+      rec.bytesDownloaded = downloaded;
+      rec.totalBytes = downloaded;
+      const audioWarn = rec.hasSeparateAudio ? ' • No Audio' : '';
+      rec.status = `Saved in Downloads (${(downloaded / 1048576).toFixed(1)} MB)${audioWarn}`;
+      emitDownloads();
+    }
   } catch (err) {
-    rec.isPaused = true;
-    rec.status = `Paused/Error (${err.message})`;
-    emitDownloads();
+    if (activeRunTokens.get(rec.id) === tok) {
+      rec.isPaused = true;
+      rec.status = `Paused/Error (${err.message})`;
+      emitDownloads();
+    }
   }
 }
 
-async function runDownload(rec, resumeFrom) {
+async function runDownload(rec, resumeFrom, tok) {
   try {
     const headers = buildHeaders(rec, { 'Range': resumeFrom > 0 ? `bytes=${resumeFrom}-` : 'bytes=0-0' });
     const probe = await fetch(rec.url, { headers, redirect: 'follow' });
     if (!probe.ok && probe.status !== 206) throw new Error(`HTTP ${probe.status}`);
+    if (!isRunValid(rec.id, tok)) {
+      if (probe.body) probe.body.cancel().catch(() => {});
+      return;
+    }
 
     if (resumeFrom === 0) {
       const disp = probe.headers.get('content-disposition') || '';
@@ -922,6 +1028,7 @@ async function runDownload(rec, resumeFrom) {
       if (m && m[1]) {
         rec.title = decodeURIComponent(m[1].trim()).replace(/[^a-zA-Z0-9._ -]/g, '_');
         rec.filePath = path.join(app.getPath('downloads'), rec.title);
+        rec.category = classifyDownloadCategory(rec.title);
       }
     }
 
@@ -933,18 +1040,20 @@ async function runDownload(rec, resumeFrom) {
     if (probe.body) probe.body.cancel().catch(() => {});
 
     if (resumeFrom === 0 && supportsRange && total > 4 * 1024 * 1024) {
-      await run8xParallel(rec, total);
+      await run8xParallel(rec, total, tok);
     } else {
-      await runSingleStream(rec, resumeFrom);
+      await runSingleStream(rec, resumeFrom, tok);
     }
   } catch (err) {
-    rec.isPaused = true;
-    rec.status = `Paused/Error (${err.message})`;
-    emitDownloads();
+    if (activeRunTokens.get(rec.id) === tok) {
+      rec.isPaused = true;
+      rec.status = `Paused/Error (${err.message})`;
+      emitDownloads();
+    }
   }
 }
 
-async function run8xParallel(rec, total) {
+async function run8xParallel(rec, total, tok) {
   const threads = 8;
   const partSize = Math.floor(total / threads);
   const fd = fs.openSync(rec.filePath, 'w');
@@ -953,6 +1062,7 @@ async function run8xParallel(rec, total) {
   let lastTime = Date.now();
 
   const timer = setInterval(() => {
+    if (!isRunValid(rec.id, tok)) return;
     const now = Date.now();
     const sec = Math.max(0.1, (now - lastTime) / 1000);
     const spd = ((downloaded - lastBytes) / 1048576) / sec;
@@ -972,7 +1082,7 @@ async function run8xParallel(rec, total) {
       const reader = res.body.getReader();
       let offset = start;
       while (true) {
-        if (pauseFlags.get(rec.id)) { reader.cancel(); return; }
+        if (!isRunValid(rec.id, tok)) { reader.cancel(); return; }
         const { done, value } = await reader.read();
         if (done) break;
         fs.writeSync(fd, value, 0, value.length, offset);
@@ -985,11 +1095,13 @@ async function run8xParallel(rec, total) {
     fs.closeSync(fd);
   }
 
+  if (activeRunTokens.get(rec.id) !== tok) return;
   if (pauseFlags.get(rec.id)) {
     rec.isPaused = true;
     rec.status = `Paused (${rec.progress}% • ${(downloaded / 1048576).toFixed(1)} MB)`;
   } else {
     rec.isDone = true;
+    rec.isPaused = false;
     rec.progress = 100;
     rec.bytesDownloaded = total;
     rec.status = `Saved in Downloads (${(total / 1048576).toFixed(1)} MB)`;
@@ -997,7 +1109,7 @@ async function run8xParallel(rec, total) {
   emitDownloads();
 }
 
-async function runSingleStream(rec, resumeFrom) {
+async function runSingleStream(rec, resumeFrom, tok) {
   const extra = resumeFrom > 0 ? { 'Range': `bytes=${resumeFrom}-` } : {};
   const res = await fetch(rec.url, { headers: buildHeaders(rec, extra) });
   const ws = fs.createWriteStream(rec.filePath, { flags: resumeFrom > 0 && res.status === 206 ? 'a' : 'w', highWaterMark: 2 * 1024 * 1024 });
@@ -1007,13 +1119,15 @@ async function runSingleStream(rec, resumeFrom) {
   let lastBytes = downloaded;
 
   while (true) {
-    if (pauseFlags.get(rec.id)) {
+    if (!isRunValid(rec.id, tok)) {
       reader.cancel();
       ws.end();
-      rec.isPaused = true;
-      rec.bytesDownloaded = downloaded;
-      rec.status = `Paused (${(downloaded / 1048576).toFixed(1)} MB)`;
-      emitDownloads();
+      if (activeRunTokens.get(rec.id) === tok) {
+        rec.isPaused = true;
+        rec.bytesDownloaded = downloaded;
+        rec.status = `Paused (${(downloaded / 1048576).toFixed(1)} MB)`;
+        emitDownloads();
+      }
       return;
     }
     const { done, value } = await reader.read();
@@ -1031,11 +1145,14 @@ async function runSingleStream(rec, resumeFrom) {
     }
   }
   ws.end();
-  rec.isDone = true;
-  rec.progress = 100;
-  rec.bytesDownloaded = downloaded;
-  rec.status = `Saved in Downloads (${(downloaded / 1048576).toFixed(1)} MB)`;
-  emitDownloads();
+  if (activeRunTokens.get(rec.id) === tok) {
+    rec.isDone = true;
+    rec.isPaused = false;
+    rec.progress = 100;
+    rec.bytesDownloaded = downloaded;
+    rec.status = `Saved in Downloads (${(downloaded / 1048576).toFixed(1)} MB)`;
+    emitDownloads();
+  }
 }
 
 // IPC Handlers
@@ -1053,6 +1170,7 @@ ipcMain.handle('report-detected-media', (_, payload) => {
   const ua = mainWindow ? mainWindow.webContents.getUserAgent() : 'Mozilla/5.0';
   for (const item of payload.items) {
     if (!item.url || !/^https?:\/\//i.test(item.url)) continue;
+    if (JUNK_MEDIA_RE.test(item.url)) continue;
     const isHls = HLS_EXT_RE.test(item.url);
     if (isHls) {
       inspectHlsManifest(payload.wcId, item.url, { referer: payload.referer || '', userAgent: ua, pageTitle: payload.pageTitle || '' });
@@ -1078,21 +1196,73 @@ ipcMain.handle('report-detected-media', (_, payload) => {
   return true;
 });
 ipcMain.handle('copy-text', (_, txt) => { clipboard.writeText(String(txt || '')); return true; });
+ipcMain.handle('get-clipboard-url', () => {
+  try {
+    const t = String(clipboard.readText() || '').trim();
+    if (/^https?:\/\/\S+/i.test(t) && t.length < 2048) return t;
+  } catch (_) {}
+  return '';
+});
 ipcMain.handle('start-download', (_, opts) => startTurboDownload(opts));
+ipcMain.handle('list-downloads', () => Array.from(downloadsMap.values()));
 ipcMain.handle('pause-download', (_, id) => {
   pauseFlags.set(id, true);
+  nextRunToken(id); // invalidate any running worker immediately
   const r = downloadsMap.get(id);
-  if (r) { r.isPaused = true; emitDownloads(); }
+  if (r && !r.isDone) { r.isPaused = true; emitDownloads(); }
 });
 ipcMain.handle('resume-download', (_, id) => {
   const r = downloadsMap.get(id);
-  if (r) {
+  if (r && !r.isDone) {
     pauseFlags.set(id, false);
+    const tok = nextRunToken(id);
     r.isPaused = false;
+    r.status = r.isHls ? 'Resuming HLS…' : 'Resuming…';
     emitDownloads();
-    if (r.isHls) runHlsDownload(r, r.hlsIndex || 0);
-    else runDownload(r, r.bytesDownloaded);
+    if (r.isHls) runHlsDownload(r, r.hlsIndex || 0, tok);
+    else runDownload(r, r.bytesDownloaded, tok);
   }
+});
+ipcMain.handle('pause-all-downloads', () => {
+  for (const [id, r] of downloadsMap.entries()) {
+    if (!r.isDone && !r.isPaused) {
+      pauseFlags.set(id, true);
+      nextRunToken(id);
+      r.isPaused = true;
+      r.status = `Paused (${r.progress || 0}%)`;
+    }
+  }
+  emitDownloads();
+  return true;
+});
+ipcMain.handle('resume-all-downloads', () => {
+  for (const [id, r] of downloadsMap.entries()) {
+    if (!r.isDone && r.isPaused) {
+      pauseFlags.set(id, false);
+      const tok = nextRunToken(id);
+      r.isPaused = false;
+      r.status = r.isHls ? 'Resuming HLS…' : 'Resuming…';
+      if (r.isHls) runHlsDownload(r, r.hlsIndex || 0, tok);
+      else runDownload(r, r.bytesDownloaded, tok);
+    }
+  }
+  emitDownloads();
+  return true;
+});
+ipcMain.handle('refresh-download-link', (_, { id, newUrl }) => {
+  const r = downloadsMap.get(id);
+  if (r && newUrl && /^https?:\/\//i.test(String(newUrl).trim())) {
+    r.url = String(newUrl).trim();
+    pauseFlags.set(id, false);
+    const tok = nextRunToken(id);
+    r.isPaused = false;
+    r.status = 'Link refreshed • Resuming…';
+    emitDownloads();
+    if (r.isHls) runHlsDownload(r, r.hlsIndex || 0, tok);
+    else runDownload(r, r.bytesDownloaded, tok);
+    return true;
+  }
+  return false;
 });
 ipcMain.handle('clear-completed-downloads', () => {
   for (const [id, rec] of Array.from(downloadsMap.entries())) {
@@ -1103,12 +1273,33 @@ ipcMain.handle('clear-completed-downloads', () => {
 });
 ipcMain.handle('open-file', (_, p) => shell.openPath(p));
 ipcMain.handle('open-downloads-folder', () => shell.openPath(app.getPath('downloads')));
+ipcMain.handle('open-external', (_, url) => {
+  if (url && /^https?:\/\//i.test(String(url))) return shell.openExternal(String(url));
+  return false;
+});
+ipcMain.handle('save-compressed-file', (_, { filename, base64 }) => {
+  try {
+    const outDir = path.join(app.getPath('downloads'), 'Shersha');
+    fs.mkdirSync(outDir, { recursive: true });
+    const safeName = String(filename || `Shersha_Compressed_${Date.now()}.jpg`).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_');
+    const outPath = path.join(outDir, safeName);
+    const buf = Buffer.from(String(base64 || ''), 'base64');
+    fs.writeFileSync(outPath, buf);
+    return { ok: true, filePath: outPath, sizeBytes: buf.length, filename: safeName };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
 ipcMain.handle('get-settings', () => settings);
 ipcMain.handle('update-settings', (_, s) => { Object.assign(settings, s); return settings; });
 ipcMain.handle('shred-data', async () => {
   await session.defaultSession.clearStorageData();
   await session.defaultSession.clearCache();
+  const vaultSes = session.fromPartition('temp:vault');
+  await vaultSes.clearStorageData();
+  await vaultSes.clearCache();
   detectedMediaByWc.clear();
+  vaultUnlocked = false;
   return true;
 });
 ipcMain.handle('print-pdf', async (_, title) => {
@@ -1122,6 +1313,89 @@ ipcMain.handle('print-pdf', async (_, title) => {
     return filePath;
   }
   return null;
+});
+
+// App Version & GitHub Releases Update Checker
+ipcMain.handle('get-app-version', () => app.getVersion());
+ipcMain.handle('check-for-updates', async () => {
+  const currentVersion = app.getVersion();
+  const releasesPage = 'https://github.com/taufiqueshersha/shersha-browser-desktop/releases';
+  try {
+    const res = await fetch('https://api.github.com/repos/taufiqueshersha/shersha-browser-desktop/releases/latest', {
+      headers: { 'User-Agent': `ShershaBrowser/${currentVersion}`, 'Accept': 'application/vnd.github+json' }
+    });
+    if (!res.ok) {
+      return { currentVersion, latestVersion: currentVersion, hasUpdate: false, htmlUrl: releasesPage, error: `GitHub returned HTTP ${res.status}` };
+    }
+    const data = await res.json();
+    const latestVersion = String(data.tag_name || data.name || currentVersion).replace(/^v/i, '');
+    const assets = Array.isArray(data.assets) ? data.assets : [];
+    const exeAsset = assets.find(a => /\.exe$/i.test(a.name || '')) || assets[0];
+    return {
+      currentVersion,
+      latestVersion,
+      hasUpdate: compareSemver(latestVersion, currentVersion) > 0,
+      releaseName: data.name || `v${latestVersion}`,
+      body: String(data.body || '').slice(0, 1200),
+      htmlUrl: data.html_url || releasesPage,
+      downloadUrl: exeAsset ? exeAsset.browser_download_url : (data.html_url || releasesPage),
+      assetName: exeAsset ? exeAsset.name : ''
+    };
+  } catch (err) {
+    return { currentVersion, latestVersion: currentVersion, hasUpdate: false, htmlUrl: releasesPage, error: err.message };
+  }
+});
+
+// Locked Vault Tab IPCs (SHA-256 salted PIN + isolated history in userData/vault.json)
+ipcMain.handle('vault-get-state', () => {
+  const d = loadVaultData();
+  return { hasPin: !!d.pinHash, unlocked: vaultUnlocked, historyCount: (d.history || []).length };
+});
+ipcMain.handle('vault-set-pin', (_, pin) => {
+  const clean = String(pin || '').trim();
+  if (clean.length < 4) return { ok: false, error: 'PIN must be at least 4 digits/characters.' };
+  const d = loadVaultData();
+  const salt = crypto.randomBytes(12).toString('hex');
+  d.salt = salt;
+  d.pinHash = hashVaultPin(clean, salt);
+  saveVaultData(d);
+  vaultUnlocked = true;
+  return { ok: true, hasPin: true, unlocked: true };
+});
+ipcMain.handle('vault-verify-pin', (_, pin) => {
+  const d = loadVaultData();
+  if (!d.pinHash || !d.salt) return { ok: false, error: 'No PIN set yet.' };
+  const match = hashVaultPin(String(pin || '').trim(), d.salt) === d.pinHash;
+  if (match) vaultUnlocked = true;
+  return { ok: match, unlocked: vaultUnlocked, error: match ? '' : 'Incorrect PIN.' };
+});
+ipcMain.handle('vault-lock', () => {
+  vaultUnlocked = false;
+  return { ok: true, unlocked: false };
+});
+ipcMain.handle('vault-add-history', (_, entry) => {
+  if (!entry || !entry.url) return false;
+  const d = loadVaultData();
+  d.history = Array.isArray(d.history) ? d.history : [];
+  d.history.unshift({
+    url: String(entry.url),
+    title: String(entry.title || entry.url).slice(0, 100),
+    time: new Date().toLocaleString()
+  });
+  d.history = d.history.slice(0, 100);
+  saveVaultData(d);
+  return true;
+});
+ipcMain.handle('vault-get-history', () => {
+  if (!vaultUnlocked) return [];
+  const d = loadVaultData();
+  return Array.isArray(d.history) ? d.history : [];
+});
+ipcMain.handle('vault-clear-history', () => {
+  const d = loadVaultData();
+  d.history = [];
+  saveVaultData(d);
+  return true;
 });
 
 app.whenReady().then(createWindow);

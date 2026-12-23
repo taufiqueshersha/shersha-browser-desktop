@@ -1,7 +1,7 @@
 {
   "name": "shersha-browser-desktop",
-  "version": "1.2.0",
-  "description": "Shersha Browser - Private, Ad-Free Desktop Browser with 1DM-Style Video Sniffer, HLS Quality Downloader, 8x Parallel Downloader & 4K/8K YouTube Downloader",
+  "version": "1.3.0",
+  "description": "Shersha Browser - Private, Ad-Free Desktop Browser with 1DM Command Center, Form Tools + Exact-KB Compressor, Locked Vault Tabs, MX-Style Video Player & Auto-Update",
   "main": "main.js",
   "scripts": {
     "start": "electron .",

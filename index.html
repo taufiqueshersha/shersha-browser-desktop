@@ -4,147 +4,158 @@
 <meta charset="UTF-8">
 <title>Shersha Browser</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; scroll-behavior: smooth; }
+  /* Smooth Custom Slim Dark-Orange Scrollbars */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: #0F111A; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; border: 2px solid #0F111A; }
+  ::-webkit-scrollbar-thumb:hover { background: #FF5500; }
+
   body { background: #0F111A; color: #F4F6FA; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
   .tab-strip { display: flex; align-items: center; background: #141724; padding: 6px 10px 0; gap: 6px; overflow-x: auto; }
-  .tab-pill { display: flex; align-items: center; gap: 8px; background: #181B28; color: #9AA3B2; padding: 8px 14px; border-radius: 10px 10px 0 0; cursor: pointer; font-size: 12px; max-width: 210px; border-top: 2px solid transparent; }
+  .tab-pill { display: flex; align-items: center; gap: 8px; background: #181B28; color: #9AA3B2; padding: 8px 14px; border-radius: 10px 10px 0 0; cursor: pointer; font-size: 12px; max-width: 220px; border-top: 2px solid transparent; transition: background 0.15s; }
   .tab-pill.active { background: #222638; color: #F4F6FA; border-top: 2px solid #FF5500; }
+  .tab-pill.vault { border-top: 2px solid #A855F7; color: #E9D5FF; }
+  .tab-pill.vault.active { background: #231936; border-top: 2px solid #C084FC; color: #F5E8FF; }
   .tab-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tab-close { background: none; border: none; color: #9AA3B2; cursor: pointer; font-size: 13px; }
-  .new-tab-btn { background: #222638; color: #F4F6FA; border: none; width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 16px; }
-  .toolbar { display: flex; align-items: center; gap: 8px; background: #222638; padding: 8px 12px; border-bottom: 1px solid #2C3147; }
-  .nav-btn { background: transparent; border: none; color: #F4F6FA; font-size: 16px; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; }
+  .tab-close:hover { color: #FF5252; }
+  .new-tab-btn { background: #222638; color: #F4F6FA; border: none; width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 16px; flex-shrink: 0; }
+  .new-tab-btn:hover { background: #FF5500; }
+  .toolbar { display: flex; align-items: center; gap: 6px; background: #222638; padding: 7px 10px; border-bottom: 1px solid #2C3147; overflow-x: auto; }
+  .toolbar.vault-mode { background: #1F1630; border-bottom: 1px solid #5B21B6; }
+  .nav-btn { background: transparent; border: none; color: #F4F6FA; font-size: 15px; width: 30px; height: 30px; border-radius: 8px; cursor: pointer; flex-shrink: 0; }
   .nav-btn:hover { background: #2C3147; }
-  .url-box { flex: 1; display: flex; align-items: center; background: #0F111A; border: 1px solid #2C3147; border-radius: 20px; padding: 6px 14px; gap: 8px; }
-  .url-box input { flex: 1; background: transparent; border: none; outline: none; color: #F4F6FA; font-size: 13px; }
-  .badge { background: #FF5500; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 10px; }
+  .url-box { flex: 1; min-width: 180px; display: flex; align-items: center; background: #0F111A; border: 1px solid #2C3147; border-radius: 20px; padding: 5px 12px; gap: 7px; }
+  .toolbar.vault-mode .url-box { border-color: #7E22CE; }
+  .url-box input { flex: 1; background: transparent; border: none; outline: none; color: #F4F6FA; font-size: 12.5px; }
+  .badge { background: #FF5500; color: #fff; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 10px; }
   .badge-dark { background: #2C3147; color: #CBD5E1; }
-  .pill-btn { background: #181B28; border: 1px solid #2C3147; color: #F4F6FA; padding: 6px 12px; border-radius: 16px; font-size: 12px; cursor: pointer; white-space: nowrap; transition: background 0.15s, border-color 0.15s, transform 0.1s; }
+  .badge-purple { background: #7E22CE; color: #fff; }
+  .pill-btn { background: #181B28; border: 1px solid #2C3147; color: #F4F6FA; padding: 5px 10px; border-radius: 14px; font-size: 11.5px; cursor: pointer; white-space: nowrap; transition: background 0.15s, border-color 0.15s, transform 0.1s; flex-shrink: 0; }
   .pill-btn:hover { background: #2C3147; }
   .pill-btn.on { border-color: #00C853; color: #00C853; }
+  .pill-btn.purple { border-color: #9333EA; color: #E9D5FF; }
+  .pill-btn.purple.on { background: #6B21A8; color: #fff; }
   .pill-btn.orange { background: #FF5500; border-color: #FF5500; color: #fff; font-weight: 600; }
   .pill-btn.orange:hover { background: #ff6a1a; }
+  .pill-btn.blue { background: #0284C7; border-color: #0284C7; color: #fff; font-weight: 600; }
+  .pill-btn.green { background: #059669; border-color: #059669; color: #fff; font-weight: 600; }
+  .pill-btn.red { background: #DC2626; border-color: #DC2626; color: #fff; font-weight: 600; }
   .pill-btn.has-media { background: linear-gradient(135deg, #FF5500, #E11D48); border-color: #FF7A33; color: #fff; font-weight: 700; box-shadow: 0 0 14px rgba(255,85,0,0.45); }
   .content-area { flex: 1; position: relative; }
   webview { position: absolute; inset: 0; width: 100%; height: 100%; border: none; }
-  .home-dash { position: absolute; inset: 0; background: #0F111A; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; z-index: 5; }
-  .home-dash img { width: 96px; height: 96px; border-radius: 20px; }
-  .stats-row { display: flex; gap: 20px; background: #181B28; border: 1px solid #2C3147; padding: 18px 32px; border-radius: 16px; }
-  .stat { text-align: center; min-width: 110px; }
-  .stat h2 { font-size: 26px; color: #FF5500; }
-  .stat p { font-size: 12px; color: #9AA3B2; margin-top: 4px; }
-  .quick-grid { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .home-dash { position: absolute; inset: 0; background: #0F111A; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; z-index: 5; overflow-y: auto; padding: 24px; }
+  .home-dash.vault-bg { background: radial-gradient(circle at top, #23143A 0%, #0F111A 60%); }
+  .home-dash img { width: 88px; height: 88px; border-radius: 20px; }
+  .stats-row { display: flex; gap: 20px; background: #181B28; border: 1px solid #2C3147; padding: 16px 30px; border-radius: 16px; flex-wrap: wrap; justify-content: center; }
+  .stat { text-align: center; min-width: 105px; }
+  .stat h2 { font-size: 24px; color: #FF5500; }
+  .stat p { font-size: 11.5px; color: #9AA3B2; margin-top: 3px; }
+  .quick-grid { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 720px; }
 
   /* 1DM-Style Floating Video Grabber Bubble */
   .video-fab {
-    position: fixed;
-    right: 26px;
-    bottom: 26px;
-    z-index: 40;
-    display: none;
-    align-items: center;
-    gap: 10px;
-    padding: 12px 18px;
-    border-radius: 999px;
-    background: linear-gradient(135deg, #FF5500, #E11D48);
-    color: #fff;
+    position: fixed; right: 26px; bottom: 26px; z-index: 40; display: none;
+    align-items: center; gap: 10px; padding: 12px 18px; border-radius: 999px;
+    background: linear-gradient(135deg, #FF5500, #E11D48); color: #fff;
     border: 1px solid rgba(255,255,255,0.22);
     box-shadow: 0 10px 28px rgba(255,85,0,0.45), 0 4px 12px rgba(0,0,0,0.5);
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 700;
+    cursor: pointer; font-size: 13px; font-weight: 700;
     animation: fabSlideUp 0.25s ease-out, fabPulse 2.2s infinite;
   }
   .video-fab:hover { transform: translateY(-2px) scale(1.03); }
-  .video-fab .fab-count {
-    background: #0F111A;
-    color: #FF8A4C;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 800;
-  }
+  .video-fab .fab-count { background: #0F111A; color: #FF8A4C; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; }
   @keyframes fabSlideUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes fabPulse {
     0%, 100% { box-shadow: 0 10px 28px rgba(255,85,0,0.45), 0 0 0 0 rgba(255,85,0,0.55); }
     50% { box-shadow: 0 10px 28px rgba(255,85,0,0.55), 0 0 0 10px rgba(255,85,0,0); }
   }
 
-  /* Professional Modal */
-  .modal-bg { position: fixed; inset: 0; background: rgba(6,8,15,0.72); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; z-index: 60; }
-  .modal { background: #141724; border: 1px solid #2C3147; border-radius: 18px; width: 620px; max-width: 92vw; max-height: 84vh; overflow-y: auto; padding: 22px; box-shadow: 0 24px 64px rgba(0,0,0,0.65); }
-  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 10px; }
+  /* Dark-Glass Modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(6,8,15,0.75); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 60; }
+  .modal { background: #141724; border: 1px solid #2C3147; border-radius: 18px; width: 680px; max-width: 94vw; max-height: 86vh; overflow-y: auto; padding: 22px; box-shadow: 0 24px 64px rgba(0,0,0,0.68); }
+  .modal.wide { width: 880px; }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; }
   .modal-header h3 { color: #F8FAFC; font-size: 17px; display: flex; align-items: center; gap: 8px; }
   .modal-sub { color: #94A3B8; font-size: 12px; margin-bottom: 12px; }
+  .sec-label { font-size: 11px; font-weight: 800; letter-spacing: 0.6px; color: #FF8A4C; text-transform: uppercase; margin: 14px 0 8px; }
   .close-x { background: #222638; border: 1px solid #334155; color: #CBD5E1; width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: 14px; }
   .close-x:hover { background: #334155; color: #fff; }
-  .filter-bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
-  .filter-chip { background: #1E2235; border: 1px solid #2C3147; color: #CBD5E1; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .filter-bar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+  .filter-chip { background: #1E2235; border: 1px solid #2C3147; color: #CBD5E1; padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
   .filter-chip.active { background: #FF5500; border-color: #FF5500; color: #fff; }
-  .media-card { background: #1C2032; border: 1px solid #2C3147; padding: 12px 14px; border-radius: 12px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; transition: border-color 0.15s; }
+  .media-card { background: #1C2032; border: 1px solid #2C3147; padding: 11px 13px; border-radius: 12px; margin-bottom: 9px; display: flex; align-items: center; gap: 12px; transition: border-color 0.15s; }
   .media-card:hover { border-color: #FF5500; }
-  .q-badge {
-    min-width: 74px;
-    text-align: center;
-    padding: 7px 8px;
-    border-radius: 10px;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.3px;
-    background: #2C3147;
-    color: #F8FAFC;
-    text-transform: uppercase;
-  }
-  .q-badge.uhd { background: linear-gradient(135deg, #7C3AED, #EC4899); color: #fff; }
-  .q-badge.fhd { background: linear-gradient(135deg, #0284C7, #2563EB); color: #fff; }
-  .q-badge.hd { background: linear-gradient(135deg, #059669, #10B981); color: #fff; }
+  .q-badge { min-width: 72px; text-align: center; padding: 6px 8px; border-radius: 10px; font-size: 11px; font-weight: 800; background: #2C3147; color: #F8FAFC; text-transform: uppercase; }
+  .q-badge.uhd { background: linear-gradient(135deg, #7C3AED, #EC4899); }
+  .q-badge.fhd { background: linear-gradient(135deg, #0284C7, #2563EB); }
+  .q-badge.hd { background: linear-gradient(135deg, #059669, #10B981); }
   .q-badge.hls { background: linear-gradient(135deg, #D97706, #F59E0B); color: #0F172A; }
-  .q-badge.audio { background: linear-gradient(135deg, #4F46E5, #6366F1); color: #fff; }
+  .q-badge.audio { background: linear-gradient(135deg, #4F46E5, #6366F1); }
   .media-info { flex: 1; overflow: hidden; }
   .media-title { font-size: 13px; font-weight: 600; color: #F1F5F9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .media-meta { font-size: 11px; color: #94A3B8; margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; }
-  .media-actions { display: flex; gap: 6px; }
-  .dl-item { background: #1C2032; border: 1px solid #2C3147; padding: 12px 14px; border-radius: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
-  .dl-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  .dl-info { flex: 1; overflow: hidden; }
-  .dl-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dl-status { font-size: 11px; color: #00C853; margin-top: 4px; }
+  .media-meta { font-size: 11px; color: #94A3B8; margin-top: 3px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .media-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+  .dl-item { background: #1C2032; border: 1px solid #2C3147; padding: 11px 13px; border-radius: 12px; margin-bottom: 9px; display: flex; flex-direction: column; gap: 7px; }
+  .dl-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .dl-info { flex: 1; min-width: 180px; overflow: hidden; }
+  .dl-title { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dl-status { font-size: 11px; color: #00C853; margin-top: 3px; }
+  .dl-status.warn { color: #FBBF24; }
   .prog-track { width: 100%; height: 6px; background: #0F111A; border-radius: 999px; overflow: hidden; }
   .prog-fill { height: 100%; background: linear-gradient(90deg, #FF5500, #00C853); transition: width 0.25s; }
-  .empty-state { text-align: center; padding: 28px 16px; color: #94A3B8; font-size: 13px; background: #1C2032; border: 1px dashed #334155; border-radius: 12px; }
-  .toast { position: fixed; top: 58px; right: 18px; background: #0F172A; border: 1px solid #10B981; color: #F8FAFC; padding: 10px 16px; border-radius: 10px; font-size: 12px; font-weight: 600; z-index: 80; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
+  .input-dark { width: 100%; background: #0F111A; border: 1px solid #334155; color: #F8FAFC; padding: 9px 12px; border-radius: 10px; font-size: 12.5px; outline: none; }
+  .input-dark:focus { border-color: #FF5500; }
+  .row-gap { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .empty-state { text-align: center; padding: 24px 16px; color: #94A3B8; font-size: 12.5px; background: #1C2032; border: 1px dashed #334155; border-radius: 12px; }
+  .kb-btn { flex: 1; padding: 8px 6px; border-radius: 10px; border: 1px solid #334155; background: #1C2032; color: #E2E8F0; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .kb-btn.active { background: #FF5500; border-color: #FF5500; color: #fff; }
+  .pre-notes { background: #0F111A; border: 1px solid #2C3147; border-radius: 10px; padding: 12px; font-size: 12px; color: #CBD5E1; white-space: pre-wrap; max-height: 200px; overflow-y: auto; line-height: 1.5; }
+
+  /* MX-Style Video Player Modal */
+  .player-stage { position: relative; background: #05070C; border: 1px solid #2C3147; border-radius: 14px; overflow: hidden; height: 420px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+  .player-stage video { max-width: 100%; max-height: 100%; transition: transform 0.12s ease-out; transform-origin: center center; }
+  .player-hud { position: absolute; top: 12px; right: 12px; background: rgba(15,17,26,0.8); color: #FF8A4C; border: 1px solid #334155; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; pointer-events: none; }
+  .player-ab-hud { position: absolute; top: 12px; left: 12px; background: rgba(15,17,26,0.8); color: #38BDF8; border: 1px solid #0284C7; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; display: none; pointer-events: none; }
+
+  .toast { position: fixed; top: 56px; right: 18px; background: #0F172A; border: 1px solid #10B981; color: #F8FAFC; padding: 10px 16px; border-radius: 10px; font-size: 12px; font-weight: 600; z-index: 90; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
 </style>
 </head>
 <body>
   <div class="tab-strip" id="tabStrip">
-    <button class="new-tab-btn" onclick="createTab()">+</button>
+    <button class="new-tab-btn" onclick="createTab()" title="New Tab">+</button>
   </div>
 
-  <div class="toolbar">
-    <button class="nav-btn" onclick="activeWv()?.goBack()">←</button>
-    <button class="nav-btn" onclick="activeWv()?.goForward()">→</button>
-    <button class="nav-btn" onclick="activeWv()?.reload()">↻</button>
-    <button class="nav-btn" onclick="showHome()">⌂</button>
-    <button class="pill-btn on" id="btnShield" onclick="toggleShields()">🛡 Shields <span class="badge" id="adsBadge">0</span></button>
+  <div class="toolbar" id="mainToolbar">
+    <button class="nav-btn" onclick="activeWv()?.goBack()" title="Back">←</button>
+    <button class="nav-btn" onclick="activeWv()?.goForward()" title="Forward">→</button>
+    <button class="nav-btn" onclick="activeWv()?.reload()" title="Reload">↻</button>
+    <button class="nav-btn" onclick="showHome()" title="Home">⌂</button>
+    <button class="pill-btn on" id="btnShield" onclick="toggleShields()">🛡 <span class="badge" id="adsBadge">0</span></button>
     <button class="pill-btn" id="btnVpn" onclick="toggleVpn()">🌐 VPN</button>
-    <button class="pill-btn on" id="btnUnlockCopy" onclick="toggleUnlockCopy()" title="Enable Right-Click &amp; Text Copy on all websites/portals">🔓 Copy / R-Click</button>
+    <button class="pill-btn on" id="btnUnlockCopy" onclick="toggleUnlockCopy()" title="Unlock Right-Click &amp; Copy">🔓 Copy</button>
     <div class="url-box">
-      <span>🔒</span>
+      <span id="urlLockIcon">🔒</span>
       <input id="urlInput" placeholder="Search privately or enter URL..." onkeydown="if(event.key==='Enter') navigate(this.value)">
     </div>
-    <button class="pill-btn" id="btnMediaGrab" onclick="openMediaGrabber()" title="1DM-Style Video &amp; Audio Grabber">⬇ Videos <span class="badge badge-dark" id="mediaBadge">0</span></button>
-    <button class="pill-btn" onclick="openDownloadsModal()">⬇ Downloads</button>
-    <button class="pill-btn" onclick="toggleReadingMode()">📖 Read</button>
-    <button class="pill-btn" onclick="printPage()">🖨 Print/PDF</button>
-    <button class="pill-btn" onclick="openSettingsModal()">⚙ Settings</button>
-    <button class="pill-btn" style="color:#FF5252" onclick="shredData()">🔥 Shred</button>
+    <button class="pill-btn" id="btnMediaGrab" onclick="openMediaGrabber()" title="1DM Video &amp; Audio Grabber">⬇ Videos <span class="badge badge-dark" id="mediaBadge">0</span></button>
+    <button class="pill-btn" onclick="openDownloadsModal()" title="1DM Command Center">⬇ 1DM</button>
+    <button class="pill-btn" onclick="openFormToolsModal()" title="Shersha Form Tools &amp; Custom KB Compressor">🧰 Tools</button>
+    <button class="pill-btn purple" id="btnVault" onclick="openVaultModal()" title="Locked Vault Tab (Full Private + History Lock)">🔒 Vault</button>
+    <button class="pill-btn" onclick="toggleReadingMode()" title="Reading Mode">📖</button>
+    <button class="pill-btn" onclick="printPage()" title="Print / Save PDF">🖨</button>
+    <button class="pill-btn" onclick="openUpdateModal()" title="Check for Updates">↻ Update</button>
+    <button class="pill-btn" onclick="openSettingsModal()" title="Settings">⚙</button>
+    <button class="pill-btn" style="color:#FF5252" onclick="shredData()" title="Shred Session Data">🔥</button>
   </div>
 
   <div class="content-area" id="contentArea">
     <div class="home-dash" id="homeDash">
       <img src="assets/icon.png" alt="Shersha Browser">
-      <h1>Shersha Browser Desktop</h1>
-      <p style="color:#FF5500;font-size:13px;">Private • 1DM-Style Video Grabber • HLS / 4K / 8K Quality Picker • 8x Turbo Downloader</p>
+      <h1 id="homeTitle">Shersha Browser Desktop <span id="verPill" class="badge" style="vertical-align:middle">v1.3.0</span></h1>
+      <p id="homeSub" style="color:#FF5500;font-size:12.5px;">1DM Command Center • Form Tools + Exact-KB Compressor • Locked Vault Tabs • MX-Style Player • Auto-Update</p>
       <div class="stats-row">
         <div class="stat"><h2 id="stAds">0</h2><p>Ads &amp; Trackers</p></div>
         <div class="stat"><h2 id="stHttps" style="color:#00C853">0</h2><p>HTTPS Upgrades</p></div>
@@ -156,6 +167,9 @@
         <button class="pill-btn" onclick="navigate('https://www.youtube.com')">YouTube</button>
         <button class="pill-btn" onclick="navigate('https://en.wikipedia.org')">Wikipedia</button>
         <button class="pill-btn" onclick="navigate('https://github.com')">GitHub</button>
+        <button class="pill-btn orange" onclick="openDownloadsModal()">⬇ 1DM Center</button>
+        <button class="pill-btn blue" onclick="openFormToolsModal()">🧰 Form Tools</button>
+        <button class="pill-btn purple" onclick="openVaultModal()">🔒 Vault Tab</button>
       </div>
     </div>
   </div>
@@ -179,10 +193,21 @@
   let currentDownloads = [];
   let mediaByWc = new Map();
   let modalFilter = 'all';
+  let dlCategory = 'all';
   let modalMode = '';
   let cachedYtStreams = [];
   let cachedYtUrl = '';
-  let appSettings = { shieldsEnabled: true, httpsOnly: true, vpnProxyMode: false, searchEngine: 'brave', adsBlocked: 0, httpsUpgrades: 0 };
+  let selectedCompressKb = 100;
+  let customCompressKb = 1024;
+  let isCustomKb = false;
+  let lastClipboardUrl = '';
+  let appVersion = '1.3.0';
+  let appSettings = { shieldsEnabled: true, httpsOnly: true, vpnProxyMode: false, unlockRightClickCopy: true, smartClipboardDetect: true, searchEngine: 'brave', adsBlocked: 0, httpsUpgrades: 0 };
+
+  // Player state
+  let playerZoom = 1;
+  let playerLoopA = null;
+  let playerLoopB = null;
 
   const DOM_VIDEO_SCAN_JS = `(function(){
     try {
@@ -208,12 +233,43 @@
     }
   })();`;
 
+  const WEBSITE_GRABBER_JS = `(function(){
+    try {
+      const items = [];
+      const seen = new Set();
+      const re = /\\.(mp4|webm|mkv|mov|m3u8|mp3|m4a|wav|ogg|pdf|doc|docx|xls|xlsx|zip|rar|7z|png|jpg|jpeg|webp)(\\?|#|$)/i;
+      function add(url, label, kind) {
+        if (!url || !/^https?:\\/\\//i.test(url) || seen.has(url)) return;
+        seen.add(url);
+        items.push({ url, label: (label || url.split('/').pop().split('?')[0] || 'File').slice(0, 64), kind });
+      }
+      document.querySelectorAll('video,video source').forEach(el => add(el.currentSrc || el.src, 'Video Stream', 'video'));
+      document.querySelectorAll('audio,audio source').forEach(el => add(el.currentSrc || el.src, 'Audio Stream', 'audio'));
+      document.querySelectorAll('a[href]').forEach(a => {
+        if (re.test(a.href)) {
+          const low = a.href.toLowerCase();
+          const kind = /\\.(mp4|webm|mkv|mov|m3u8)/.test(low) ? 'video'
+            : /\\.(mp3|m4a|wav|ogg)/.test(low) ? 'audio'
+            : /\\.(pdf|doc|docx|xls|xlsx)/.test(low) ? 'docs'
+            : /\\.(zip|rar|7z)/.test(low) ? 'zip' : 'images';
+          add(a.href, (a.textContent || '').trim(), kind);
+        }
+      });
+      document.querySelectorAll('img[src]').forEach(img => {
+        if ((img.naturalWidth || 0) >= 240 && /^https?:\\/\\//i.test(img.src)) {
+          add(img.src, img.alt || 'Image', 'images');
+        }
+      });
+      return items.slice(0, 80);
+    } catch (e) { return []; }
+  })();`;
+
   function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
     t.style.display = 'block';
     clearTimeout(window.__toastTimer);
-    window.__toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2400);
+    window.__toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2800);
   }
 
   function escapeHtml(s) {
@@ -228,34 +284,28 @@
     return Math.max(1, Math.round(n / 1024)) + ' KB';
   }
 
-  function activeTab() {
-    return tabs.find(t => t.id === activeId);
-  }
+  function activeTab() { return tabs.find(t => t.id === activeId); }
+  function activeWv() { return activeTab()?.wv; }
+  function isYouTubeWatch(url) { return /(youtube\.com\/watch|youtube\.com\/shorts\/|youtu\.be\/)/i.test(String(url || '')); }
 
-  function activeWv() {
-    return activeTab()?.wv;
-  }
+  // STRICT VAULT TAB ISOLATION:
+  // If no explicit isVault is passed, inherit from the currently active tab.
+  function createTab(initialUrl = '', explicitVault = null) {
+    const current = activeTab();
+    const isVault = explicitVault !== null ? !!explicitVault : !!(current && current.isVault);
 
-  function activeWcId() {
-    const wv = activeWv();
-    if (!wv || typeof wv.getWebContentsId !== 'function') return null;
-    try { return wv.getWebContentsId(); } catch (_) { return null; }
-  }
-
-  function isYouTubeWatch(url) {
-    return /(youtube\.com\/watch|youtube\.com\/shorts\/|youtu\.be\/)/i.test(String(url || ''));
-  }
-
-  function createTab(initialUrl = '') {
     const id = 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     const wv = document.createElement('webview');
     wv.setAttribute('allowpopups', '');
+    if (isVault) {
+      wv.setAttribute('partition', 'temp:vault');
+    }
     wv.style.visibility = 'hidden';
     wv.style.pointerEvents = 'none';
     wv.style.zIndex = '1';
     document.getElementById('contentArea').appendChild(wv);
 
-    const tab = { id, wv, wcId: null, title: 'New Private Tab', url: '', isHome: !initialUrl };
+    const tab = { id, wv, wcId: null, isVault, title: isVault ? 'Locked Vault Tab' : 'New Private Tab', url: '', isHome: !initialUrl };
     tabs.push(tab);
 
     wv.addEventListener('dom-ready', () => {
@@ -263,12 +313,19 @@
       refreshMediaIndicators();
       scanTabForVideos(tab);
     });
+    wv.addEventListener('new-window', (e) => {
+      e.preventDefault();
+      if (e.url) createTab(e.url, tab.isVault); // strictly stays in Vault if opened from Vault!
+    });
     wv.addEventListener('did-navigate', (e) => updateTabUrl(tab, e.url));
     wv.addEventListener('did-navigate-in-page', (e) => updateTabUrl(tab, e.url));
     wv.addEventListener('page-title-updated', (e) => { tab.title = e.title; renderTabs(); });
     wv.addEventListener('did-finish-load', () => {
       if (appSettings.shieldsEnabled) {
         wv.executeJavaScript(`setInterval(()=>{const s=document.querySelector('.ytp-ad-skip-button,.ytp-skip-ad-button');if(s)s.click();const a=document.querySelector('.ad-showing video');if(a){a.muted=true;a.playbackRate=16;}},600);`).catch(()=>{});
+      }
+      if (tab.isVault && tab.url && /^https?:\/\//i.test(tab.url)) {
+        window.shershaAPI.vaultAddHistory({ url: tab.url, title: tab.title });
       }
       scanTabForVideos(tab);
     });
@@ -297,10 +354,20 @@
 
   setInterval(() => {
     const t = activeTab();
-    if (t && !t.isHome && t.url && !isYouTubeWatch(t.url)) {
-      scanTabForVideos(t);
-    }
+    if (t && !t.isHome && t.url && !isYouTubeWatch(t.url)) scanTabForVideos(t);
   }, 3500);
+
+  // Smart Clipboard Link Detect (1DM-style)
+  setInterval(async () => {
+    if (!appSettings.smartClipboardDetect) return;
+    try {
+      const u = await window.shershaAPI.getClipboardUrl();
+      if (u && u !== lastClipboardUrl && /\.(mp4|mkv|webm|m3u8|mp3|m4a|zip|rar|7z|pdf|exe|apk)(\?|#|$)/i.test(u)) {
+        lastClipboardUrl = u;
+        showToast('Clipboard downloadable link detected! Open 1DM → + Add URL');
+      }
+    } catch (_) {}
+  }, 4000);
 
   function updateTabUrl(tab, url) {
     tab.url = url;
@@ -357,6 +424,13 @@
       t.wv.style.zIndex = show ? '2' : '1';
     });
     const cur = activeTab();
+    const isVault = !!cur?.isVault;
+    document.getElementById('mainToolbar').classList.toggle('vault-mode', isVault);
+    document.getElementById('homeDash').classList.toggle('vault-bg', isVault);
+    document.getElementById('urlLockIcon').textContent = isVault ? '🟣' : '🔒';
+    document.getElementById('homeTitle').innerHTML = isVault
+      ? `🔒 Shersha Vault Tab <span class="badge badge-purple" style="vertical-align:middle">ISOLATED</span>`
+      : `Shersha Browser Desktop <span id="verPill" class="badge" style="vertical-align:middle">v${escapeHtml(appVersion)}</span>`;
     document.getElementById('homeDash').style.display = cur?.isHome ? 'flex' : 'none';
     document.getElementById('urlInput').value = cur?.isHome ? '' : (cur?.url || '');
     refreshMediaIndicators();
@@ -381,9 +455,10 @@
     strip.innerHTML = '';
     tabs.forEach(t => {
       const el = document.createElement('div');
-      el.className = 'tab-pill' + (t.id === activeId ? ' active' : '');
+      el.className = 'tab-pill' + (t.isVault ? ' vault' : '') + (t.id === activeId ? ' active' : '');
       el.onclick = () => switchTab(t.id);
-      el.innerHTML = `<span>🛡 ${escapeHtml(t.title)}</span><button class="tab-close" onclick="closeTab('${t.id}', event)">✕</button>`;
+      const icon = t.isVault ? '🔒' : '🛡';
+      el.innerHTML = `<span>${icon} ${escapeHtml(t.title)}</span><button class="tab-close" onclick="closeTab('${t.id}', event)">✕</button>`;
       strip.appendChild(el);
     });
     strip.appendChild(addBtn);
@@ -407,11 +482,8 @@
     t.isHome = false;
     t.url = u;
     switchTab(t.id);
-    if (!t.wv.getAttribute('src')) {
-      t.wv.setAttribute('src', u);
-    } else {
-      t.wv.loadURL(u);
-    }
+    if (!t.wv.getAttribute('src')) t.wv.setAttribute('src', u);
+    else t.wv.loadURL(u);
   }
 
   function badgeClassFor(item) {
@@ -453,20 +525,11 @@
         const streams = await window.shershaAPI.fetchYouTubeStreams(vid);
         cachedYtUrl = t.url;
         cachedYtStreams = (streams || []).map((s, idx) => ({
-          id: 'yt_' + idx,
-          url: s.url,
-          title: t.title || 'YouTube Video',
-          quality: s.quality,
-          ext: s.ext,
-          category: s.category || (s.ext === 'm4a' ? 'audio' : 'video'),
-          isHls: false,
-          sizeBytes: s.sizeBytes || 0,
-          userAgent: s.userAgent,
-          referer: 'https://www.youtube.com/'
+          id: 'yt_' + idx, url: s.url, title: t.title || 'YouTube Video', quality: s.quality, ext: s.ext,
+          category: s.category || (s.ext === 'm4a' ? 'audio' : 'video'), isHls: false, sizeBytes: s.sizeBytes || 0,
+          userAgent: s.userAgent, referer: 'https://www.youtube.com/'
         }));
-      } catch (_) {
-        cachedYtStreams = [];
-      }
+      } catch (_) { cachedYtStreams = []; }
       refreshMediaIndicators();
     } else if (t.wcId) {
       const fresh = await window.shershaAPI.getDetectedMedia(t.wcId);
@@ -476,17 +539,13 @@
     renderMediaModal();
   }
 
-  function setMediaFilter(f) {
-    modalFilter = f;
-    renderMediaModal();
-  }
+  function setMediaFilter(f) { modalFilter = f; renderMediaModal(); }
 
   function renderMediaModal() {
     const t = activeTab();
     if (!t) return;
     const sniffed = (t.wcId && mediaByWc.get(t.wcId)) ? mediaByWc.get(t.wcId) : [];
     const combined = isYouTubeWatch(t.url) ? [...cachedYtStreams, ...sniffed] : sniffed;
-
     const filtered = combined.filter(item => {
       if (modalFilter === 'all') return true;
       if (modalFilter === 'hls') return !!item.isHls;
@@ -494,16 +553,13 @@
       if (modalFilter === 'audio') return item.category === 'audio';
       return true;
     });
-
-    let hostLabel = '';
-    try { hostLabel = new URL(t.url).hostname; } catch (_) {}
-
     window._activeMediaList = filtered;
 
     const cards = filtered.length ? filtered.map((item, i) => {
       const sizeTxt = formatBytes(item.sizeBytes);
       const bwTxt = item.bandwidth ? `${(item.bandwidth / 1000000).toFixed(1)} Mbps` : '';
       const modeTxt = item.isHls ? 'HLS 4x Segment Merge (.TS)' : `8x Parallel Turbo (.${(item.ext || 'mp4').toUpperCase()})`;
+      const warnTxt = item.hasSeparateAudio ? `<span style="color:#FBBF24;">• Separate Audio</span>` : '';
       return `
         <div class="media-card">
           <div class="q-badge ${badgeClassFor(item)}">${escapeHtml(shortBadgeText(item))}</div>
@@ -514,28 +570,28 @@
               ${sizeTxt ? `<span>• ${escapeHtml(sizeTxt)}</span>` : ''}
               ${bwTxt ? `<span>• ${escapeHtml(bwTxt)}</span>` : ''}
               <span style="color:#00C853;">• ${escapeHtml(modeTxt)}</span>
+              ${warnTxt}
             </div>
           </div>
           <div class="media-actions">
-            <button class="pill-btn" onclick="copyMediaLink(${i})" title="Copy Direct URL">Copy</button>
+            <button class="pill-btn" onclick="copyMediaLink(${i})">Copy</button>
             <button class="pill-btn orange" onclick="downloadMediaItem(${i})">⬇ Download</button>
           </div>
-        </div>
-      `;
-    }).join('') : `<div class="empty-state">Is filter me abhi koi video/audio stream nahi mila.<br><span style="font-size:11px;color:#64748B;display:block;margin-top:6px;">Video ko webpage par Play karo — stream load hote hi yaha turant list me aa jayega. (DRM protected sites supported nahi hain.)</span></div>`;
+        </div>`;
+    }).join('') : `<div class="empty-state">Is filter me abhi koi video/audio stream nahi mila.<br><span style="font-size:11px;color:#64748B;display:block;margin-top:6px;">Video ko Play karo ya "Website Grabber" use karo. (DRM protected sites supported nahi hain.)</span></div>`;
 
     openModal(`
       <div class="modal-header">
         <h3>⬇ Detected Media &amp; Qualities <span class="badge">${combined.length}</span></h3>
         <button class="close-x" onclick="closeModal()">✕</button>
       </div>
-      <div class="modal-sub">${escapeHtml(hostLabel || t.title || 'Current Tab')} — Quality choose karo aur direct Download shuru karo</div>
       <div class="filter-bar">
         <button class="filter-chip ${modalFilter==='all'?'active':''}" onclick="setMediaFilter('all')">All (${combined.length})</button>
         <button class="filter-chip ${modalFilter==='video'?'active':''}" onclick="setMediaFilter('video')">Video</button>
-        <button class="filter-chip ${modalFilter==='hls'?'active':''}" onclick="setMediaFilter('hls')">HLS Qualities</button>
+        <button class="filter-chip ${modalFilter==='hls'?'active':''}" onclick="setMediaFilter('hls')">HLS</button>
         <button class="filter-chip ${modalFilter==='audio'?'active':''}" onclick="setMediaFilter('audio')">Audio</button>
         <div style="flex:1"></div>
+        <button class="pill-btn blue" onclick="openWebsiteGrabber()">🕸 Grab All</button>
         <button class="pill-btn" onclick="rescanActiveTab()">↻ Rescan</button>
         <button class="pill-btn" onclick="clearActiveMedia()">Clear</button>
       </div>
@@ -575,43 +631,510 @@
     const qTag = String(item.quality || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 14);
     const filename = `${cleanBase}${qTag ? '_' + qTag : ''}.${ext}`;
     window.shershaAPI.startDownload({
-      url: item.url,
-      filename,
-      userAgent: item.userAgent,
+      url: item.url, filename, userAgent: item.userAgent,
       referer: item.referer || activeTab()?.url || '',
-      isHls: !!item.isHls
+      isHls: !!item.isHls, category: item.category === 'audio' ? 'audio' : 'video',
+      hasSeparateAudio: !!item.hasSeparateAudio
     });
     showToast(`Downloading: ${filename}`);
     openDownloadsModal();
   }
 
+  // ===== 1DM COMMAND CENTER =====
+  function setDlCategory(cat) { dlCategory = cat; openDownloadsModal(); }
+
   function openDownloadsModal() {
     modalMode = 'downloads';
-    const html = currentDownloads.length ? currentDownloads.map(d => `
+    const filtered = currentDownloads.filter(d => dlCategory === 'all' || (d.category || 'video') === dlCategory);
+    const html = filtered.length ? filtered.map(d => {
+      const escapedPath = String(d.filePath || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const canPlay = d.isDone && (d.category === 'video' || d.category === 'audio' || /\.(mp4|webm|mkv|mov|mp3|m4a|wav|ts)$/i.test(d.title || ''));
+      const warn = String(d.status || '').includes('No Audio') || String(d.status || '').includes('Error');
+      return `
       <div class="dl-item">
         <div class="dl-row">
           <div class="dl-info">
-            <div class="dl-title">${escapeHtml(d.title)}</div>
-            <div class="dl-status">${escapeHtml(d.status)}</div>
+            <div class="dl-title" title="${escapeHtml(d.title)}">${escapeHtml(d.title)}</div>
+            <div class="dl-status ${warn ? 'warn' : ''}">${escapeHtml(d.status)}</div>
           </div>
-          ${!d.isDone ? `<button class="pill-btn" onclick="window.shershaAPI.${d.isPaused ? 'resumeDownload' : 'pauseDownload'}('${d.id}')">${d.isPaused ? 'Resume' : 'Pause'}</button>` : ''}
-          <button class="pill-btn" onclick="window.shershaAPI.openFile('${d.filePath.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">Open</button>
+          <div class="media-actions">
+            ${canPlay ? `<button class="pill-btn green" onclick="openPlayerModal('${escapedPath}', '${escapeHtml(d.title).replace(/'/g, '')}')">▶ Play</button>` : ''}
+            ${!d.isDone ? `<button class="pill-btn" onclick="window.shershaAPI.${d.isPaused ? 'resumeDownload' : 'pauseDownload'}('${d.id}')">${d.isPaused ? 'Resume' : 'Pause'}</button>` : ''}
+            ${!d.isDone ? `<button class="pill-btn" onclick="promptRefreshLink('${d.id}')" title="Refresh Expired Link">↻ Link</button>` : ''}
+            <button class="pill-btn" onclick="window.shershaAPI.openFile('${escapedPath}')">Open</button>
+          </div>
         </div>
         <div class="prog-track"><div class="prog-fill" style="width:${Number(d.progress || 0)}%"></div></div>
-      </div>
-    `).join('') : '<div class="empty-state">No downloads yet.</div>';
+      </div>`;
+    }).join('') : '<div class="empty-state">Is category me abhi koi download nahi hai.</div>';
 
+    const cats = [
+      ['all', 'All'], ['video', 'Video'], ['audio', 'Audio'], ['docs', 'Docs'], ['images', 'Img'], ['zip', 'ZIP']
+    ];
     openModal(`
       <div class="modal-header">
-        <h3>⬇ Downloads (${currentDownloads.length})</h3>
+        <h3>⬇ 1DM Command Center <span class="badge">${currentDownloads.length}</span></h3>
         <button class="close-x" onclick="closeModal()">✕</button>
+      </div>
+      <div class="row-gap" style="margin-bottom:10px;">
+        <button class="pill-btn orange" onclick="openAddUrlModal()">+ Add URL</button>
+        <button class="pill-btn blue" onclick="openWebsiteGrabber()">🕸 Website Grabber</button>
+        <button class="pill-btn" onclick="window.shershaAPI.pauseAllDownloads()">⏸ Pause All</button>
+        <button class="pill-btn" onclick="window.shershaAPI.resumeAllDownloads()">▶ Resume All</button>
+        <button class="pill-btn" onclick="window.shershaAPI.clearCompletedDownloads()">Clear Done</button>
+        <button class="pill-btn ${appSettings.smartClipboardDetect?'on':''}" onclick="toggleSmartClipboard()">📋 Clip: ${appSettings.smartClipboardDetect?'ON':'OFF'}</button>
+      </div>
+      <div class="filter-bar">
+        ${cats.map(([k, lbl]) => `<button class="filter-chip ${dlCategory===k?'active':''}" onclick="setDlCategory('${k}')">${lbl}</button>`).join('')}
       </div>
       ${html}
       <div style="display:flex;gap:8px;margin-top:8px;">
         <button class="pill-btn orange" style="flex:1" onclick="window.shershaAPI.openDownloadsFolder()">Open Downloads Folder</button>
-        <button class="pill-btn" onclick="window.shershaAPI.clearCompletedDownloads()">Clear Done</button>
       </div>
     `);
+  }
+
+  async function toggleSmartClipboard() {
+    appSettings.smartClipboardDetect = !appSettings.smartClipboardDetect;
+    await window.shershaAPI.updateSettings(appSettings);
+    openDownloadsModal();
+  }
+
+  async function openAddUrlModal() {
+    modalMode = 'addurl';
+    const clip = await window.shershaAPI.getClipboardUrl();
+    openModal(`
+      <div class="modal-header">
+        <h3>➕ Add Direct / HLS Download URL</h3>
+        <button class="close-x" onclick="closeModal()">✕</button>
+      </div>
+      <div class="sec-label">Video / File / .m3u8 URL</div>
+      <input class="input-dark" id="addDlUrl" value="${escapeHtml(clip)}" placeholder="https://example.com/video.mp4 or playlist.m3u8">
+      <div class="sec-label">Custom Filename (Optional)</div>
+      <input class="input-dark" id="addDlName" placeholder="Shersha_Download.mp4">
+      <div class="row-gap" style="margin-top:14px;">
+        <button class="pill-btn orange" style="flex:1" onclick="submitAddUrl()">⬇ Start Turbo Download</button>
+        <button class="pill-btn" onclick="openDownloadsModal()">Back</button>
+      </div>
+    `);
+  }
+
+  function submitAddUrl() {
+    const url = (document.getElementById('addDlUrl')?.value || '').trim();
+    const customName = (document.getElementById('addDlName')?.value || '').trim();
+    if (!/^https?:\/\//i.test(url)) { showToast('Enter a valid http/https URL'); return; }
+    const isHls = /\.m3u8(\?|#|$)/i.test(url);
+    const filename = customName || (isHls ? `Shersha_HLS_${Date.now()}.ts` : decodeURIComponent(url.split('/').pop().split('?')[0] || `Shersha_${Date.now()}.mp4`));
+    window.shershaAPI.startDownload({ url, filename, referer: activeTab()?.url || '', isHls });
+    showToast(`Started: ${filename}`);
+    openDownloadsModal();
+  }
+
+  function promptRefreshLink(id) {
+    modalMode = 'refreshlink';
+    openModal(`
+      <div class="modal-header">
+        <h3>↻ Refresh Expired Download Link</h3>
+        <button class="close-x" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-sub">Paste the fresh direct/signed URL to resume without losing progress.</div>
+      <input class="input-dark" id="refreshUrlInput" placeholder="https://...">
+      <div class="row-gap" style="margin-top:14px;">
+        <button class="pill-btn orange" style="flex:1" onclick="submitRefreshLink('${id}')">Update Link &amp; Resume</button>
+        <button class="pill-btn" onclick="openDownloadsModal()">Cancel</button>
+      </div>
+    `);
+  }
+
+  async function submitRefreshLink(id) {
+    const newUrl = (document.getElementById('refreshUrlInput')?.value || '').trim();
+    if (!/^https?:\/\//i.test(newUrl)) { showToast('Invalid URL'); return; }
+    await window.shershaAPI.refreshDownloadLink(id, newUrl);
+    showToast('Link updated! Resuming download…');
+    openDownloadsModal();
+  }
+
+  async function openWebsiteGrabber() {
+    const t = activeTab();
+    if (!t || t.isHome) { showToast('Open a webpage first'); return; }
+    modalMode = 'grabber';
+    let found = [];
+    try { found = await t.wv.executeJavaScript(WEBSITE_GRABBER_JS); } catch (_) {}
+    window._grabberItems = found || [];
+    const listHtml = window._grabberItems.length ? window._grabberItems.map((it, i) => `
+      <label class="media-card" style="cursor:pointer;">
+        <input type="checkbox" class="grab-cb" value="${i}" checked style="width:16px;height:16px;accent-color:#FF5500;">
+        <div class="q-badge">${escapeHtml(it.kind.toUpperCase())}</div>
+        <div class="media-info">
+          <div class="media-title">${escapeHtml(it.label)}</div>
+          <div class="media-meta">${escapeHtml(it.url.slice(0, 80))}</div>
+        </div>
+      </label>`).join('') : '<div class="empty-state">Is webpage par koi direct downloadable file nahi mili.</div>';
+
+    openModal(`
+      <div class="modal-header">
+        <h3>🕸 Website Grabber <span class="badge">${window._grabberItems.length}</span></h3>
+        <button class="close-x" onclick="closeModal()">✕</button>
+      </div>
+      <div class="row-gap" style="margin-bottom:10px;">
+        <button class="pill-btn" onclick="document.querySelectorAll('.grab-cb').forEach(c=>c.checked=true)">Select All</button>
+        <button class="pill-btn" onclick="document.querySelectorAll('.grab-cb').forEach(c=>c.checked=false)">Deselect All</button>
+        <div style="flex:1"></div>
+        <button class="pill-btn orange" onclick="downloadGrabberSelected()">⬇ Download Selected</button>
+      </div>
+      ${listHtml}
+    `, true);
+  }
+
+  function downloadGrabberSelected() {
+    const cbs = Array.from(document.querySelectorAll('.grab-cb:checked'));
+    if (!cbs.length) { showToast('Select at least 1 item'); return; }
+    cbs.forEach(cb => {
+      const it = window._grabberItems[Number(cb.value)];
+      if (!it) return;
+      const isHls = /\.m3u8(\?|#|$)/i.test(it.url);
+      const rawName = (it.url.split('/').pop().split('?')[0] || `Shersha_${Date.now()}.mp4`);
+      window.shershaAPI.startDownload({
+        url: it.url,
+        filename: decodeURIComponent(rawName).slice(0, 64),
+        referer: activeTab()?.url || '',
+        isHls,
+        category: it.kind
+      });
+    });
+    showToast(`Queued ${cbs.length} downloads!`);
+    openDownloadsModal();
+  }
+
+  // ===== SHERSHA FORM TOOLS + CUSTOM EXACT-KB COMPRESSOR =====
+  function openFormToolsModal() {
+    modalMode = 'tools';
+    const presets = [50, 100, 200, 500];
+    openModal(`
+      <div class="modal-header">
+        <h3>🧰 Shersha Form Tools</h3>
+        <button class="close-x" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-sub">Missing required field highlighter, local form draft auto-save &amp; exact-KB image compressor.</div>
+
+      <div class="sec-label">1. Missing Required Fields</div>
+      <div class="grid-2">
+        <button class="pill-btn red" style="padding:10px" onclick="runFormHighlight()">Highlight Missing Required</button>
+        <button class="pill-btn" style="padding:10px" onclick="clearFormHighlight()">Clear Highlights</button>
+      </div>
+
+      <div class="sec-label">2. Form Auto-Save Draft (Local)</div>
+      <div class="row-gap">
+        <button class="pill-btn blue" style="flex:1;padding:10px" onclick="saveFormDraft()">Save Draft</button>
+        <button class="pill-btn green" style="flex:1;padding:10px" onclick="restoreFormDraft()">Restore Draft</button>
+        <button class="pill-btn" style="padding:10px" onclick="clearFormDraft()">Clear Draft</button>
+      </div>
+
+      <div class="sec-label">3. Image Compressor (Exact Target KB)</div>
+      <div class="row-gap" style="margin-bottom:8px;">
+        ${presets.map(kb => `<button class="kb-btn ${!isCustomKb && selectedCompressKb===kb?'active':''}" onclick="selectPresetKb(${kb})">${kb} KB</button>`).join('')}
+        <button class="kb-btn ${isCustomKb?'active':''}" onclick="enableCustomKb()">Custom</button>
+      </div>
+      ${isCustomKb ? `<div class="row-gap" style="margin-bottom:8px;">
+        <span style="font-size:12px;color:#CBD5E1;">Target KB:</span>
+        <input type="number" class="input-dark" id="customKbInput" style="width:140px;" min="10" max="10240" value="${customCompressKb}" onchange="customCompressKb=Math.max(10,Number(this.value)||100)">
+        <span style="font-size:11px;color:#94A3B8;">(e.g. 1024 → ~1010 KB)</span>
+      </div>` : ''}
+      <input type="file" id="compressFileInput" accept="image/*" style="display:none" onchange="handleCompressFile(this.files[0])">
+      <button class="pill-btn orange" style="width:100%;padding:11px;font-size:13px;" onclick="document.getElementById('compressFileInput').click()">Pick Image &amp; Compress to Target KB</button>
+      <div id="compressStatus" style="margin-top:8px;font-size:12px;color:#00C853;"></div>
+    `);
+  }
+
+  function selectPresetKb(kb) { isCustomKb = false; selectedCompressKb = kb; openFormToolsModal(); }
+  function enableCustomKb() { isCustomKb = true; openFormToolsModal(); }
+
+  async function runFormHighlight() {
+    const wv = activeWv();
+    if (!wv) { showToast('Open a form page first'); return; }
+    const count = await wv.executeJavaScript(`(()=>{let c=0;document.querySelectorAll('input[required],select[required],textarea[required]').forEach(el=>{const empty=!String(el.value||'').trim()||(el.type==='checkbox'&&!el.checked);if(empty){el.dataset.__shershaOrigOutline=el.style.outline||'';el.style.outline='3px solid #FF2E43';el.style.backgroundColor='rgba(255,46,67,0.12)';el.classList.add('__shersha_hl');c++;}});const f=document.querySelector('.__shersha_hl');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});return c;})()`).catch(()=>0);
+    showToast(count ? `Highlighted ${count} missing required fields!` : 'All required fields are filled ✅');
+  }
+
+  function clearFormHighlight() {
+    activeWv()?.executeJavaScript(`(()=>{document.querySelectorAll('.__shersha_hl').forEach(el=>{el.style.outline=el.dataset.__shershaOrigOutline||'';el.style.backgroundColor='';el.classList.remove('__shersha_hl');});})()`).catch(()=>{});
+    showToast('Highlights cleared');
+  }
+
+  async function saveFormDraft() {
+    const wv = activeWv();
+    if (!wv) { showToast('Open a form page first'); return; }
+    const n = await wv.executeJavaScript(`(()=>{const data={};document.querySelectorAll('input,select,textarea').forEach((el,i)=>{const k=el.name||el.id||('f_'+i);if(el.type==='password'||el.type==='file')return;data[k]=el.type==='checkbox'||el.type==='radio'?el.checked:el.value;});localStorage.setItem('__shersha_draft_'+location.pathname,JSON.stringify(data));return Object.keys(data).length;})()`).catch(()=>0);
+    showToast(`Saved draft (${n} fields)`);
+  }
+
+  async function restoreFormDraft() {
+    const wv = activeWv();
+    if (!wv) { showToast('Open a form page first'); return; }
+    const n = await wv.executeJavaScript(`(()=>{const raw=localStorage.getItem('__shersha_draft_'+location.pathname);if(!raw)return 0;const data=JSON.parse(raw);let c=0;document.querySelectorAll('input,select,textarea').forEach((el,i)=>{const k=el.name||el.id||('f_'+i);if(!(k in data)||el.type==='password'||el.type==='file')return;if(el.type==='checkbox'||el.type==='radio')el.checked=!!data[k];else el.value=data[k];el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));c++;});return c;})()`).catch(()=>0);
+    showToast(n ? `Restored ${n} form fields!` : 'No saved draft on this page');
+  }
+
+  function clearFormDraft() {
+    activeWv()?.executeJavaScript(`localStorage.removeItem('__shersha_draft_'+location.pathname)`).catch(()=>{});
+    showToast('Page draft cleared');
+  }
+
+  async function handleCompressFile(file) {
+    if (!file) return;
+    const statusEl = document.getElementById('compressStatus');
+    const targetKb = isCustomKb ? Math.max(10, Number(document.getElementById('customKbInput')?.value || customCompressKb) || 100) : selectedCompressKb;
+    const targetBytes = Math.floor(targetKb * 1024 * 0.985); // Aim right below target (e.g. 1024 -> ~1009 KB)
+    if (statusEl) statusEl.textContent = `Compressing ${file.name} to ≤ ${targetKb} KB…`;
+
+    const img = new Image();
+    const objUrl = URL.createObjectURL(file);
+    img.onload = async () => {
+      try {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        let scale = 1.0;
+        let bestBlob = null;
+
+        for (let pass = 0; pass < 6; pass++) {
+          canvas.width = Math.max(120, Math.round(img.naturalWidth * scale));
+          canvas.height = Math.max(120, Math.round(img.naturalHeight * scale));
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          let lo = 0.08, hi = 0.98;
+          let passBest = null;
+          for (let it = 0; it < 10; it++) {
+            const mid = (lo + hi) / 2;
+            const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', mid));
+            if (!blob) break;
+            if (blob.size <= targetBytes) {
+              passBest = blob;
+              lo = mid;
+            } else {
+              hi = mid;
+            }
+          }
+          if (passBest) {
+            bestBlob = passBest;
+            break;
+          }
+          scale *= 0.78;
+        }
+
+        if (!bestBlob) {
+          bestBlob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.2));
+        }
+
+        const reader = new FileReader();
+        reader.onloadend = async () => {
+          const base64 = String(reader.result || '').split(',')[1] || '';
+          const baseName = file.name.replace(/\.[^.]+$/, '');
+          const outName = `${baseName}_${targetKb}KB.jpg`;
+          const res = await window.shershaAPI.saveCompressedFile({ filename: outName, base64 });
+          if (res && res.ok) {
+            const outKb = (res.sizeBytes / 1024).toFixed(1);
+            if (statusEl) statusEl.innerHTML = `✅ Saved: <b>${escapeHtml(res.filename)}</b> (${outKb} KB) in Downloads/Shersha/ <button class="pill-btn" style="margin-left:8px" onclick="window.shershaAPI.openFile('${res.filePath.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')">Open</button>`;
+            showToast(`Compressed to ${outKb} KB!`);
+          } else {
+            if (statusEl) statusEl.textContent = 'Save failed: ' + (res?.error || 'unknown');
+          }
+        };
+        reader.readAsDataURL(bestBlob);
+      } finally {
+        URL.revokeObjectURL(objUrl);
+      }
+    };
+    img.src = objUrl;
+  }
+
+  // ===== LOCKED VAULT TAB MODE =====
+  async function openVaultModal() {
+    modalMode = 'vault';
+    const st = await window.shershaAPI.vaultGetState();
+    if (!st.hasPin) {
+      openModal(`
+        <div class="modal-header"><h3>🔒 Setup Locked Vault PIN</h3><button class="close-x" onclick="closeModal()">✕</button></div>
+        <div class="modal-sub">Vault tabs run in an isolated in-memory session (<code>temp:vault</code>). New tabs opened from a Vault tab always stay inside Vault.</div>
+        <input type="password" class="input-dark" id="vaultPinSet" placeholder="Enter new PIN (min 4 digits/chars)">
+        <div class="row-gap" style="margin-top:12px;">
+          <button class="pill-btn purple on" style="flex:1;padding:10px" onclick="submitSetVaultPin()">Create PIN &amp; Open Vault</button>
+        </div>
+      `);
+      return;
+    }
+    if (!st.unlocked) {
+      openModal(`
+        <div class="modal-header"><h3>🔒 Unlock Shersha Vault</h3><button class="close-x" onclick="closeModal()">✕</button></div>
+        <div class="modal-sub">Enter your Vault PIN to access isolated private browsing &amp; locked Vault history.</div>
+        <input type="password" class="input-dark" id="vaultPinVerify" placeholder="Enter Vault PIN" onkeydown="if(event.key==='Enter') submitVerifyVaultPin()">
+        <div id="vaultErr" style="color:#FF5252;font-size:12px;margin-top:6px;"></div>
+        <div class="row-gap" style="margin-top:12px;">
+          <button class="pill-btn purple on" style="flex:1;padding:10px" onclick="submitVerifyVaultPin()">Unlock Vault</button>
+        </div>
+      `);
+      return;
+    }
+    const hist = await window.shershaAPI.vaultGetHistory();
+    const histHtml = hist.length ? hist.slice(0, 25).map(h => `
+      <div class="dl-item"><div class="dl-row">
+        <div class="dl-info"><div class="dl-title">${escapeHtml(h.title)}</div><div class="dl-status" style="color:#C084FC">${escapeHtml(h.url)} • ${escapeHtml(h.time)}</div></div>
+        <button class="pill-btn purple" onclick="createTab('${escapeHtml(h.url).replace(/'/g, '')}', true);closeModal()">Open</button>
+      </div></div>`).join('') : '<div class="empty-state">Vault history is empty.</div>';
+
+    openModal(`
+      <div class="modal-header"><h3>🟣 Shersha Vault (Unlocked)</h3><button class="close-x" onclick="closeModal()">✕</button></div>
+      <div class="row-gap" style="margin-bottom:12px;">
+        <button class="pill-btn purple on" onclick="createTab('', true);closeModal()">+ New Vault Tab</button>
+        <button class="pill-btn" onclick="lockVaultNow()">🔒 Lock Vault</button>
+        <button class="pill-btn" onclick="clearVaultHist()">Clear History</button>
+        <button class="pill-btn" onclick="changeVaultPinUI()">Change PIN</button>
+      </div>
+      <div class="sec-label">Locked Vault History (${hist.length})</div>
+      ${histHtml}
+    `);
+  }
+
+  async function submitSetVaultPin() {
+    const pin = document.getElementById('vaultPinSet')?.value || '';
+    const r = await window.shershaAPI.vaultSetPin(pin);
+    if (!r.ok) { showToast(r.error || 'PIN too short'); return; }
+    showToast('Vault PIN saved!');
+    openVaultModal();
+  }
+
+  async function submitVerifyVaultPin() {
+    const pin = document.getElementById('vaultPinVerify')?.value || '';
+    const r = await window.shershaAPI.vaultVerifyPin(pin);
+    if (!r.ok) { const e = document.getElementById('vaultErr'); if (e) e.textContent = r.error || 'Incorrect PIN'; return; }
+    showToast('Vault unlocked');
+    openVaultModal();
+  }
+
+  async function lockVaultNow() {
+    await window.shershaAPI.vaultLock();
+    const normal = tabs.find(t => !t.isVault);
+    if (normal) switchTab(normal.id);
+    showToast('Vault locked');
+    closeModal();
+  }
+
+  async function clearVaultHist() {
+    await window.shershaAPI.vaultClearHistory();
+    openVaultModal();
+  }
+
+  function changeVaultPinUI() {
+    openModal(`
+      <div class="modal-header"><h3>Change Vault PIN</h3><button class="close-x" onclick="closeModal()">✕</button></div>
+      <input type="password" class="input-dark" id="vaultPinSet" placeholder="Enter new PIN (min 4 chars)">
+      <div class="row-gap" style="margin-top:12px;"><button class="pill-btn purple on" style="flex:1" onclick="submitSetVaultPin()">Save New PIN</button></div>
+    `);
+  }
+
+  // ===== BUILT-IN MX-STYLE VIDEO PLAYER MODAL =====
+  function openPlayerModal(filePath, title) {
+    modalMode = 'player';
+    playerZoom = 1;
+    playerLoopA = null;
+    playerLoopB = null;
+    const src = 'file://' + String(filePath).replace(/\\/g, '/').replace(/^([^/])/, '/$1');
+    openModal(`
+      <div class="modal-header">
+        <h3>🎬 Shersha Player — ${escapeHtml(title || 'Video')}</h3>
+        <button class="close-x" onclick="closeModal()">✕</button>
+      </div>
+      <div class="player-stage" id="playerStage" onwheel="handlePlayerWheel(event)">
+        <video id="shershaVideo" src="${src}" controls autoplay playsinline ontimeupdate="checkPlayerABLoop()"></video>
+        <div class="player-hud" id="playerZoomHud">100%</div>
+        <div class="player-ab-hud" id="playerAbHud">A→B</div>
+      </div>
+      <div class="row-gap" style="justify-content:center;">
+        <button class="pill-btn" onclick="adjustPlayerZoom(-0.2)">− Zoom</button>
+        <button class="pill-btn orange" onclick="resetPlayerZoom()">100% Reset</button>
+        <button class="pill-btn" onclick="adjustPlayerZoom(0.2)">+ Zoom</button>
+        <button class="pill-btn blue" onclick="setPlayerA()">Set A</button>
+        <button class="pill-btn blue" onclick="setPlayerB()">Set B</button>
+        <button class="pill-btn" onclick="clearPlayerAB()">Clear A-B</button>
+        <select id="playerSpeed" class="input-dark" style="width:92px;padding:5px;" onchange="setPlayerSpeed(this.value)">
+          <option value="0.5">0.5x</option>
+          <option value="0.75">0.75x</option>
+          <option value="1" selected>1.0x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+          <option value="2">2.0x</option>
+        </select>
+        <button class="pill-btn" onclick="togglePlayerMute()">Mute/Sound</button>
+        <button class="pill-btn" onclick="togglePlayerLoop()">Loop</button>
+        <button class="pill-btn" onclick="togglePlayerPiP()">PiP</button>
+      </div>
+    `, true);
+  }
+
+  function applyPlayerZoom() {
+    const v = document.getElementById('shershaVideo');
+    const h = document.getElementById('playerZoomHud');
+    if (v) v.style.transform = `scale(${playerZoom.toFixed(2)})`;
+    if (h) h.textContent = `${Math.round(playerZoom * 100)}%`;
+  }
+  function adjustPlayerZoom(delta) { playerZoom = Math.min(4.0, Math.max(0.5, playerZoom + delta)); applyPlayerZoom(); }
+  function resetPlayerZoom() { playerZoom = 1; applyPlayerZoom(); }
+  function handlePlayerWheel(e) { e.preventDefault(); adjustPlayerZoom(e.deltaY < 0 ? 0.15 : -0.15); }
+  function setPlayerSpeed(val) { const v = document.getElementById('shershaVideo'); if (v) v.playbackRate = Number(val) || 1; }
+  function togglePlayerMute() { const v = document.getElementById('shershaVideo'); if (v) { v.muted = !v.muted; showToast(v.muted ? 'Muted' : 'Sound ON'); } }
+  function togglePlayerLoop() { const v = document.getElementById('shershaVideo'); if (v) { v.loop = !v.loop; showToast(v.loop ? 'Loop ON' : 'Loop OFF'); } }
+  function togglePlayerPiP() { const v = document.getElementById('shershaVideo'); if (v && document.pictureInPictureEnabled) { if (document.pictureInPictureElement) document.exitPictureInPicture(); else v.requestPictureInPicture().catch(()=>{}); } }
+  function updateAbHud() {
+    const h = document.getElementById('playerAbHud');
+    if (!h) return;
+    if (playerLoopA !== null && playerLoopB !== null) {
+      h.style.display = 'block';
+      h.textContent = `A→B (${playerLoopA.toFixed(1)}s - ${playerLoopB.toFixed(1)}s)`;
+    } else if (playerLoopA !== null) {
+      h.style.display = 'block';
+      h.textContent = `A: ${playerLoopA.toFixed(1)}s`;
+    } else {
+      h.style.display = 'none';
+    }
+  }
+  function setPlayerA() { const v = document.getElementById('shershaVideo'); if (v) { playerLoopA = v.currentTime; updateAbHud(); } }
+  function setPlayerB() { const v = document.getElementById('shershaVideo'); if (v && playerLoopA !== null && v.currentTime > playerLoopA + 0.3) { playerLoopB = v.currentTime; updateAbHud(); } }
+  function clearPlayerAB() { playerLoopA = null; playerLoopB = null; updateAbHud(); }
+  function checkPlayerABLoop() {
+    const v = document.getElementById('shershaVideo');
+    if (v && playerLoopA !== null && playerLoopB !== null && v.currentTime >= playerLoopB) {
+      v.currentTime = playerLoopA;
+    }
+  }
+
+  // ===== CHECK FOR UPDATES MODAL =====
+  async function openUpdateModal() {
+    modalMode = 'update';
+    openModal(`<div class="modal-header"><h3>↻ Checking for Updates…</h3><button class="close-x" onclick="closeModal()">✕</button></div><div class="empty-state">Checking GitHub Releases for Shersha Browser Desktop…</div>`);
+    const info = await window.shershaAPI.checkForUpdates();
+    if (info.hasUpdate) {
+      openModal(`
+        <div class="modal-header"><h3>🚀 Update Available: v${escapeHtml(info.latestVersion)}</h3><button class="close-x" onclick="closeModal()">✕</button></div>
+        <div class="modal-sub">Current Version: <b>v${escapeHtml(info.currentVersion)}</b> → Latest: <b style="color:#00C853">v${escapeHtml(info.latestVersion)}</b></div>
+        <div class="pre-notes">${escapeHtml(info.body || info.releaseName || 'New features and improvements are ready.')}</div>
+        <div class="row-gap" style="margin-top:14px;">
+          <button class="pill-btn orange" style="flex:1;padding:10px" onclick="window.shershaAPI.openExternal('${escapeHtml(info.downloadUrl || info.htmlUrl)}')">⬇ Download Update (${escapeHtml(info.assetName || 'Installer')})</button>
+          <button class="pill-btn" onclick="window.shershaAPI.openExternal('${escapeHtml(info.htmlUrl)}')">Release Notes</button>
+        </div>
+      `);
+    } else if (info.error) {
+      openModal(`
+        <div class="modal-header"><h3>↻ Software Update</h3><button class="close-x" onclick="closeModal()">✕</button></div>
+        <div class="modal-sub">Current Version: <b>v${escapeHtml(info.currentVersion)}</b></div>
+        <div class="empty-state">Could not check GitHub right now (${escapeHtml(info.error)}).<br><br><button class="pill-btn orange" onclick="window.shershaAPI.openExternal('${escapeHtml(info.htmlUrl)}')">Open Releases Page</button></div>
+      `);
+    } else {
+      openModal(`
+        <div class="modal-header"><h3>✅ You're Up to Date!</h3><button class="close-x" onclick="closeModal()">✕</button></div>
+        <div class="empty-state">Shersha Browser Desktop <b>v${escapeHtml(info.currentVersion)}</b> is already the latest version.<br><br><button class="pill-btn" onclick="window.shershaAPI.openExternal('${escapeHtml(info.htmlUrl)}')">View GitHub Releases</button></div>
+      `);
+    }
   }
 
   function toggleReadingMode() {
@@ -633,14 +1156,12 @@
     appSettings.vpnProxyMode = !appSettings.vpnProxyMode;
     await window.shershaAPI.updateSettings(appSettings);
     document.getElementById('btnVpn').classList.toggle('on', appSettings.vpnProxyMode);
-    document.getElementById('btnUnlockCopy').classList.toggle('on', appSettings.unlockRightClickCopy !== false);
   }
 
   async function toggleUnlockCopy() {
     appSettings.unlockRightClickCopy = (appSettings.unlockRightClickCopy === false);
     await window.shershaAPI.updateSettings(appSettings);
-    const btn = document.getElementById('btnUnlockCopy');
-    if (btn) btn.classList.toggle('on', appSettings.unlockRightClickCopy !== false);
+    document.getElementById('btnUnlockCopy').classList.toggle('on', appSettings.unlockRightClickCopy !== false);
     if (appSettings.unlockRightClickCopy !== false) {
       activeWv()?.executeJavaScript("(function(){try{document.querySelectorAll('*').forEach(function(e){e.style.userSelect='text';e.style.webkitUserSelect='text';});document.oncontextmenu=null;document.onselectstart=null;document.oncopy=null;}catch(e){}})()").catch(()=>{});
     }
@@ -649,17 +1170,18 @@
   async function shredData() {
     await window.shershaAPI.shredData();
     mediaByWc.clear();
+    tabs = tabs.filter(t => !t.isVault);
+    if (!tabs.length) createTab('', false);
+    else switchTab(tabs[0].id);
     refreshMediaIndicators();
     showHome();
+    showToast('All browser & Vault session data shredded!');
   }
 
   function openSettingsModal() {
     modalMode = 'settings';
     openModal(`
-      <div class="modal-header">
-        <h3>⚙ Shersha Settings</h3>
-        <button class="close-x" onclick="closeModal()">✕</button>
-      </div>
+      <div class="modal-header"><h3>⚙ Shersha Settings (v${escapeHtml(appVersion)})</h3><button class="close-x" onclick="closeModal()">✕</button></div>
       <div class="dl-item"><div class="dl-row"><span>Default Search Engine</span>
         <select onchange="appSettings.searchEngine=this.value;window.shershaAPI.updateSettings(appSettings)" style="background:#0F111A;color:#fff;padding:6px;border-radius:6px;border:1px solid #334155">
           <option value="brave" ${appSettings.searchEngine==='brave'?'selected':''}>Brave Search</option>
@@ -669,12 +1191,37 @@
       </div></div>
       <div class="dl-item"><div class="dl-row"><span>HTTPS-Only Mode</span><input type="checkbox" ${appSettings.httpsOnly?'checked':''} onchange="appSettings.httpsOnly=this.checked;window.shershaAPI.updateSettings(appSettings)"></div></div>
       <div class="dl-item"><div class="dl-row"><span>Ad &amp; Tracker Shields</span><input type="checkbox" ${appSettings.shieldsEnabled?'checked':''} onchange="toggleShields()"></div></div>
-      <div class="dl-item"><div class="dl-row"><span>Unlock Right-Click &amp; Copy (Portals)</span><input type="checkbox" ${appSettings.unlockRightClickCopy!==false?'checked':''} onchange="toggleUnlockCopy()"></div></div>
+      <div class="dl-item"><div class="dl-row"><span>Unlock Right-Click &amp; Copy</span><input type="checkbox" ${appSettings.unlockRightClickCopy!==false?'checked':''} onchange="toggleUnlockCopy()"></div></div>
+      <div class="dl-item"><div class="dl-row"><span>Smart Clipboard Link Detect</span><input type="checkbox" ${appSettings.smartClipboardDetect?'checked':''} onchange="toggleSmartClipboard()"></div></div>
+      <div class="row-gap" style="margin-top:10px;">
+        <button class="pill-btn orange" style="flex:1" onclick="openUpdateModal()">↻ Check for Updates</button>
+        <button class="pill-btn purple" style="flex:1" onclick="openVaultModal()">🔒 Manage Vault PIN</button>
+      </div>
     `);
   }
 
-  function openModal(html) { document.getElementById('modalBody').innerHTML = html; document.getElementById('modalBg').style.display = 'flex'; }
-  function closeModal() { modalMode = ''; document.getElementById('modalBg').style.display = 'none'; }
+  function openModal(html, wide = false) {
+    const body = document.getElementById('modalBody');
+    body.classList.toggle('wide', !!wide);
+    body.innerHTML = html;
+    document.getElementById('modalBg').style.display = 'flex';
+  }
+  function closeModal() {
+    modalMode = '';
+    const v = document.getElementById('shershaVideo');
+    if (v) { v.pause(); v.src = ''; }
+    document.getElementById('modalBg').style.display = 'none';
+  }
+
+  window.shershaAPI.getAppVersion().then(v => {
+    if (v) {
+      appVersion = v;
+      const vp = document.getElementById('verPill');
+      if (vp) vp.textContent = 'v' + v;
+    }
+  }).catch(()=>{});
+  window.shershaAPI.getSettings().then(s => { if (s) appSettings = Object.assign(appSettings, s); }).catch(()=>{});
+  window.shershaAPI.listDownloads().then(l => { if (Array.isArray(l)) currentDownloads = l; }).catch(()=>{});
 
   window.shershaAPI.onStats(s => {
     appSettings = s;
@@ -685,9 +1232,7 @@
   });
   window.shershaAPI.onDownloads(list => {
     currentDownloads = list;
-    if (document.getElementById('modalBg').style.display === 'flex' && modalMode === 'downloads') {
-      openDownloadsModal();
-    }
+    if (document.getElementById('modalBg').style.display === 'flex' && modalMode === 'downloads') openDownloadsModal();
   });
   window.shershaAPI.onMediaDetected(payload => {
     if (!payload || !payload.wcId) return;
@@ -695,9 +1240,7 @@
     const t = activeTab();
     if (t && t.wcId === payload.wcId) {
       refreshMediaIndicators();
-      if (document.getElementById('modalBg').style.display === 'flex' && modalMode === 'media') {
-        renderMediaModal();
-      }
+      if (document.getElementById('modalBg').style.display === 'flex' && modalMode === 'media') renderMediaModal();
     }
   });
   window.shershaAPI.onOpenNewTab(url => createTab(url));
