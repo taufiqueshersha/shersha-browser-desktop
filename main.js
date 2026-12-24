@@ -1684,5 +1684,62 @@ ipcMain.handle('share-stop', () => {
   return getShareStatusObj();
 });
 
+
+// ===== SHERSHA PLAYER PLAYLIST (PREV/NEXT) & PERSISTENT RESUME PLAYBACK =====
+const PLAYER_MEDIA_EXT_RE = /\.(mp4|mkv|webm|mov|avi|ts|m4v|mp3|m4a|wav|ogg)$/i;
+
+ipcMain.handle('list-sibling-media', (_, filePath) => {
+  try {
+    if (!filePath) return { list: [], index: -1 };
+    const absTarget = path.resolve(String(filePath));
+    const dir = path.dirname(absTarget);
+    if (!fs.existsSync(dir)) return { list: [{ filePath: absTarget, title: path.basename(absTarget) }], index: 0 };
+    const entries = fs.readdirSync(dir, { withFileTypes: true })
+      .filter(d => d.isFile() && PLAYER_MEDIA_EXT_RE.test(d.name))
+      .map(d => {
+        const fp = path.join(dir, d.name);
+        return { filePath: fp, title: d.name };
+      })
+      .sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' }));
+    const idx = entries.findIndex(e => path.resolve(e.filePath).toLowerCase() === absTarget.toLowerCase());
+    if (idx < 0) {
+      entries.unshift({ filePath: absTarget, title: path.basename(absTarget) });
+      return { list: entries, index: 0 };
+    }
+    return { list: entries, index: idx };
+  } catch (_) {
+    return { list: [], index: -1 };
+  }
+});
+
+ipcMain.handle('store-save-playback', (_, { filePath, time, duration }) => {
+  if (!filePath) return false;
+  const st = loadStore();
+  st.playbackPositions = st.playbackPositions || {};
+  const key = path.resolve(String(filePath)).toLowerCase();
+  const t = Number(time) || 0;
+  const d = Number(duration) || 0;
+  // Clear saved position once video is finished (within last 4 seconds)
+  if (d > 10 && t >= d - 4) {
+    delete st.playbackPositions[key];
+  } else if (t > 2) {
+    st.playbackPositions[key] = { time: Math.floor(t), duration: Math.floor(d), updatedAt: Date.now() };
+  }
+  saveStore(st);
+  return true;
+});
+
+ipcMain.handle('store-get-playback', (_, filePath) => {
+  if (!filePath) return null;
+  const st = loadStore();
+  const key = path.resolve(String(filePath)).toLowerCase();
+  return (st.playbackPositions && st.playbackPositions[key]) ? st.playbackPositions[key] : null;
+});
+
+ipcMain.handle('store-get-all-playback', () => {
+  const st = loadStore();
+  return st.playbackPositions || {};
+});
+
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

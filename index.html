@@ -251,7 +251,7 @@
   <div class="content-area" id="contentArea">
     <div class="home-dash" id="homeDash">
       <div class="logo-anim-wrap sm"><div class="logo-glow"></div><div class="logo-ring"></div><img class="logo-anim-img" src="assets/icon.png" alt="Shersha Browser"></div>
-      <h1 id="homeTitle">Shersha Browser Desktop <span id="verPill" class="badge" style="vertical-align:middle">v1.4.1</span></h1>
+      <h1 id="homeTitle">Shersha Browser Desktop <span id="verPill" class="badge" style="vertical-align:middle">v1.4.2</span></h1>
       <p id="homeSub" style="color:#FF5500;font-size:12.5px;">1DM Command Center • Form Tools + Exact-KB Compressor • Locked Vault Tabs • MX-Style Player • Auto-Update</p>
       <div class="stats-row">
         <div class="stat"><h2 id="stAds">0</h2><p>Ads &amp; Trackers</p></div>
@@ -306,7 +306,7 @@
   let customCompressKb = 1024;
   let isCustomKb = false;
   let lastClipboardUrl = '';
-  let appVersion = '1.4.1';
+  let appVersion = '1.4.2';
   let appSettings = { shieldsEnabled: true, httpsOnly: true, vpnProxyMode: false, unlockRightClickCopy: true, smartClipboardDetect: true, searchEngine: 'brave', adsBlocked: 0, httpsUpgrades: 0 };
 
   // Player state
@@ -1171,22 +1171,83 @@
     `);
   }
 
-  // ===== BUILT-IN MX-STYLE VIDEO PLAYER MODAL =====
-  function openPlayerModal(filePath, title) {
+  // ===== BUILT-IN MX-STYLE VIDEO PLAYER MODAL (PREV/NEXT + AUTO-RESUME) =====
+  let playerPlaylist = [];
+  let playerIndex = -1;
+  let playerCurrentPath = '';
+  let playerLastSavedAt = 0;
+
+  function formatPlayerTime(sec) {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const r = s % 60;
+    return h > 0 ? `${h}:${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}` : `${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`;
+  }
+
+  function saveCurrentPlayerPos(force = false) {
+    const v = document.getElementById('shershaVideo');
+    if (!v || !playerCurrentPath) return;
+    const now = Date.now();
+    if (!force && now - playerLastSavedAt < 2000) return;
+    playerLastSavedAt = now;
+    window.shershaAPI.savePlaybackPos({
+      filePath: playerCurrentPath,
+      time: v.currentTime || 0,
+      duration: v.duration || 0
+    }).catch(() => {});
+  }
+
+  async function openPlayerModal(filePath, title, keepPlaylist = false) {
+    if (playerCurrentPath && playerCurrentPath !== filePath) {
+      saveCurrentPlayerPos(true);
+    }
     modalMode = 'player';
     playerZoom = 1;
     playerLoopA = null;
     playerLoopB = null;
-    const src = 'file://' + String(filePath).replace(/\\/g, '/').replace(/^([^/])/, '/$1');
+    playerCurrentPath = String(filePath || '');
+    playerLastSavedAt = 0;
+
+    if (!keepPlaylist) {
+      try {
+        const res = await window.shershaAPI.listSiblingMedia(playerCurrentPath);
+        if (res && Array.isArray(res.list) && res.list.length > 0) {
+          playerPlaylist = res.list;
+          playerIndex = res.index >= 0 ? res.index : 0;
+        } else {
+          playerPlaylist = [{ filePath: playerCurrentPath, title: title || 'Video' }];
+          playerIndex = 0;
+        }
+      } catch (_) {
+        playerPlaylist = [{ filePath: playerCurrentPath, title: title || 'Video' }];
+        playerIndex = 0;
+      }
+    }
+
+    const saved = await window.shershaAPI.getPlaybackPos(playerCurrentPath).catch(() => null);
+    const hasPrev = playerIndex > 0;
+    const hasNext = playerIndex >= 0 && playerIndex < playerPlaylist.length - 1;
+    const countLabel = playerPlaylist.length > 1 ? `(${playerIndex + 1} / ${playerPlaylist.length})` : '';
+    const src = 'file://' + playerCurrentPath.replace(/\\/g, '/').replace(/^([^/])/, '/$1');
+
     openModal(`
       <div class="modal-header">
-        <h3>🎬 Shersha Player — ${escapeHtml(title || 'Video')}</h3>
+        <h3>🎬 Shersha Player — ${escapeHtml(title || 'Video')} <span style="font-size:12px;color:#94A3B8;font-weight:600;">${countLabel}</span></h3>
         <button class="close-x" onclick="closeModal()">✕</button>
       </div>
       <div class="player-stage" id="playerStage" onwheel="handlePlayerWheel(event)">
-        <video id="shershaVideo" src="${src}" controls autoplay playsinline ontimeupdate="checkPlayerABLoop()"></video>
+        <video id="shershaVideo" src="${src}" controls autoplay playsinline
+          ontimeupdate="checkPlayerABLoop();saveCurrentPlayerPos(false)"
+          onpause="saveCurrentPlayerPos(true)"
+          onended="handlePlayerEnded()"></video>
         <div class="player-hud" id="playerZoomHud">100%</div>
         <div class="player-ab-hud" id="playerAbHud">A→B</div>
+      </div>
+      <div class="row-gap" style="justify-content:center;margin-bottom:8px;">
+        <button class="pill-btn ${hasPrev?'blue':''}" ${hasPrev?'':'disabled style="opacity:0.45;cursor:not-allowed;"'} onclick="playPrevVideo()">⏮ Prev Video</button>
+        <button class="pill-btn" onclick="restartCurrentVideo()">↺ 0:00 Start Over</button>
+        <button class="pill-btn ${hasNext?'blue':''}" ${hasNext?'':'disabled style="opacity:0.45;cursor:not-allowed;"'} onclick="playNextVideo()">Next Video ⏭</button>
       </div>
       <div class="row-gap" style="justify-content:center;">
         <button class="pill-btn" onclick="adjustPlayerZoom(-0.2)">− Zoom</button>
@@ -1208,7 +1269,76 @@
         <button class="pill-btn" onclick="togglePlayerPiP()">PiP</button>
       </div>
     `, true);
+
+    const v = document.getElementById('shershaVideo');
+    if (v && saved && saved.time > 2) {
+      const applyResume = () => {
+        if (v.duration && saved.time < v.duration - 4) {
+          v.currentTime = saved.time;
+          showToast(`▶ Resumed from ${formatPlayerTime(saved.time)}`);
+        } else if (!v.duration) {
+          v.currentTime = saved.time;
+        }
+      };
+      if (v.readyState >= 1) applyResume();
+      else v.addEventListener('loadedmetadata', applyResume, { once: true });
+    }
   }
+
+  function playPrevVideo() {
+    if (playerIndex > 0 && playerPlaylist[playerIndex - 1]) {
+      saveCurrentPlayerPos(true);
+      playerIndex -= 1;
+      const item = playerPlaylist[playerIndex];
+      openPlayerModal(item.filePath, item.title, true);
+    } else {
+      showToast('No previous video in folder');
+    }
+  }
+
+  function playNextVideo() {
+    if (playerIndex >= 0 && playerIndex < playerPlaylist.length - 1) {
+      saveCurrentPlayerPos(true);
+      playerIndex += 1;
+      const item = playerPlaylist[playerIndex];
+      openPlayerModal(item.filePath, item.title, true);
+    } else {
+      showToast('End of playlist');
+    }
+  }
+
+  function restartCurrentVideo() {
+    const v = document.getElementById('shershaVideo');
+    if (v) {
+      v.currentTime = 0;
+      v.play().catch(() => {});
+      saveCurrentPlayerPos(true);
+      showToast('Restarted from 00:00');
+    }
+  }
+
+  function handlePlayerEnded() {
+    const v = document.getElementById('shershaVideo');
+    saveCurrentPlayerPos(true);
+    if (v && !v.loop && playerIndex >= 0 && playerIndex < playerPlaylist.length - 1) {
+      showToast('Playing next video…');
+      setTimeout(() => playNextVideo(), 450);
+    }
+  }
+
+  // Player keyboard shortcuts (N/P, Space, Left/Right seek)
+  window.addEventListener('keydown', (e) => {
+    if (modalMode !== 'player') return;
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const v = document.getElementById('shershaVideo');
+    if (!v) return;
+    const k = String(e.key || '').toLowerCase();
+    if (k === 'n' || e.key === 'PageDown') { e.preventDefault(); playNextVideo(); }
+    else if (k === 'p' || e.key === 'PageUp') { e.preventDefault(); playPrevVideo(); }
+    else if (e.key === 'ArrowRight') { v.currentTime = Math.min(v.duration || 1e9, v.currentTime + 5); saveCurrentPlayerPos(true); }
+    else if (e.key === 'ArrowLeft') { v.currentTime = Math.max(0, v.currentTime - 5); saveCurrentPlayerPos(true); }
+  });
 
   function applyPlayerZoom() {
     const v = document.getElementById('shershaVideo');
@@ -1427,10 +1557,13 @@
   // ===== SHERSHA PLAYER HUB =====
   async function openPlayerHub() {
     modalMode = 'playerhub';
+    const allPos = await window.shershaAPI.getAllPlaybackPositions().catch(() => ({}));
     const mediaDls = currentDownloads.filter(d => d.isDone && /\.(mp4|mkv|webm|mov|ts|mp3|m4a|wav)$/i.test(d.title || ''));
     const rows = mediaDls.map(d => {
       const ep = String(d.filePath || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-      return `<div class="dl-item"><div class="dl-row"><div class="dl-info"><div class="dl-title">${escapeHtml(d.title)}</div><div class="dl-status">${escapeHtml(d.status)}</div></div><button class="pill-btn green" onclick="openPlayerModal('${ep}', '${escapeHtml(d.title).replace(/'/g,'')}')">▶ Play</button></div></div>`;
+      const posObj = allPos[String(d.filePath || '').toLowerCase()];
+      const resumeTxt = (posObj && posObj.time > 2) ? ` • Resume ${formatPlayerTime(posObj.time)}` : '';
+      return `<div class="dl-item"><div class="dl-row"><div class="dl-info"><div class="dl-title">${escapeHtml(d.title)}</div><div class="dl-status">${escapeHtml(d.status)}${escapeHtml(resumeTxt)}</div></div><button class="pill-btn green" onclick="openPlayerModal('${ep}', '${escapeHtml(d.title).replace(/'/g,'')}')">${resumeTxt ? '▶ Resume' : '▶ Play'}</button></div></div>`;
     }).join('') || '<div class="empty-state">Downloaded media yaha dikhega — ya upar se PC ki koi bhi video/audio file select karo.</div>';
 
     openModal(`
@@ -1693,6 +1826,7 @@
     document.getElementById('modalBg').style.display = 'flex';
   }
   function closeModal() {
+    if (modalMode === 'player') saveCurrentPlayerPos(true);
     modalMode = '';
     const v = document.getElementById('shershaVideo');
     if (v) { v.pause(); v.src = ''; }

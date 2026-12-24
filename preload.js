@@ -48,6 +48,10 @@ contextBridge.exposeInMainWorld('shershaAPI', {
   sharePickFile: () => ipcRenderer.invoke('share-pick-file'),
   // Local Video Picker for Shersha Player
   pickLocalMedia: () => ipcRenderer.invoke('pick-local-media'),
+  listSiblingMedia: (filePath) => ipcRenderer.invoke('list-sibling-media', filePath),
+  savePlaybackPos: (payload) => ipcRenderer.invoke('store-save-playback', payload),
+  getPlaybackPos: (filePath) => ipcRenderer.invoke('store-get-playback', filePath),
+  getAllPlaybackPositions: () => ipcRenderer.invoke('store-get-all-playback'),
   // Setup Partition Hooks for Multi-Login Tabs
   ensurePartition: (part) => ipcRenderer.invoke('ensure-partition', part),
   // Events
