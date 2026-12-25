@@ -115,6 +115,11 @@ let settings = {
   doNotTrack: true,
   accentColor: '#FF5500',
   themePreset: 'sunset',
+  nightMode: false,
+  nightWarmth: 28,
+  nightDim: 18,
+  nightDarkWebsites: true,
+  captchaHelper: true,
   customDns: 'default',
   customDnsUrl: '',
   homePage: 'home',
@@ -723,7 +728,16 @@ app.on('web-contents-created', (_, contents) => {
       } catch (_) {}
     };
     contents.on('dom-ready', injectUnlock);
-    contents.on('did-finish-load', () => { injectUnlock(); injectUserscripts(); });
+    const injectNightModeCss = () => {
+      try {
+        if (settings.nightMode && settings.nightDarkWebsites !== false) {
+          contents.executeJavaScript(`(()=>{if(document.getElementById('__shersha_dark_css'))return;const st=document.createElement('style');st.id='__shersha_dark_css';st.textContent='html{filter:invert(0.92) hue-rotate(180deg)!important;background:#111!important;}img,video,picture,canvas,svg,iframe,[style*="background-image"]{filter:invert(1) hue-rotate(180deg)!important;}';(document.head||document.documentElement).appendChild(st);})()`).catch(() => {});
+        } else {
+          contents.executeJavaScript(`(()=>{const el=document.getElementById('__shersha_dark_css');if(el)el.remove();})()`).catch(() => {});
+        }
+      } catch (_) {}
+    };
+    contents.on('did-finish-load', () => { injectUnlock(); injectUserscripts(); injectNightModeCss(); });
     contents.on('did-navigate-in-page', injectUnlock);
     contents.on('context-menu', (e, params) => {
       const template = [];
