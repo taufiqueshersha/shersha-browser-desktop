@@ -72,5 +72,10 @@ contextBridge.exposeInMainWorld('shershaAPI', {
   onDownloads: (cb) => ipcRenderer.on('downloads-update', (_, d) => cb(d)),
   onMediaDetected: (cb) => ipcRenderer.on('media-detected', (_, d) => cb(d)),
   onOpenNewTab: (cb) => ipcRenderer.on('open-new-tab', (_, url) => cb(url)),
-  onUpdateProgress: (cb) => ipcRenderer.on('update-progress', (_, d) => cb(d))
+  onUpdateProgress: (cb) => ipcRenderer.on('update-progress', (_, d) => cb(d)),
+  // Background Auto-Updater (v1.6.0)
+  installDownloadedUpdate: (filePath) => ipcRenderer.invoke('install-downloaded-update', filePath),
+  getBgUpdateState: () => ipcRenderer.invoke('get-bg-update-state'),
+  triggerBgUpdateCheck: () => ipcRenderer.invoke('trigger-bg-update-check'),
+  onBgUpdateStatus: (cb) => ipcRenderer.on('bg-update-status', (_, d) => cb(d))
 });

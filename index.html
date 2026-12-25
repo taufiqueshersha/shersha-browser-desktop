@@ -252,6 +252,32 @@
   .src-card.active { border-color: #38BDF8; background: #17233B; }
   .src-card img { width: 100%; height: 92px; object-fit: cover; border-radius: 6px; background: #0A0D14; }
   .src-name { font-size: 11px; color: #E2E8F0; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Pro Clean Toolbar & Executive Home Screen (v1.6.0) */
+  .toolbar { gap: 8px; padding: 8px 12px; background: rgba(13, 17, 28, 0.96); backdrop-filter: blur(12px); border-bottom: 1px solid #1E273D; }
+  .toolbar .url-box { flex: 1; min-width: 240px; max-width: none; background: #141928; border: 1px solid #26324E; border-radius: 999px; padding: 6px 14px; transition: border-color 0.2s, box-shadow 0.2s; }
+  .toolbar .url-box:focus-within { border-color: var(--accent, #FF5500); box-shadow: 0 0 0 3px rgba(255,85,0,0.16); }
+  .toolbar .pill-btn { padding: 6px 10px; font-size: 12px; border-radius: 999px; }
+  .home-dash { padding: 36px 20px 28px; background: radial-gradient(circle at 50% 18%, rgba(255,85,0,0.09), transparent 45%), radial-gradient(circle at 80% 70%, rgba(56,189,248,0.07), transparent 42%); }
+  .home-search-wrap { width: 100%; max-width: 580px; display: flex; align-items: center; gap: 10px; background: rgba(20, 25, 40, 0.92); border: 1px solid #2C3A5B; border-radius: 999px; padding: 8px 10px 8px 18px; margin: 16px auto 18px; box-shadow: 0 12px 32px rgba(0,0,0,0.35); transition: border-color 0.2s, box-shadow 0.2s; }
+  .home-search-wrap:focus-within { border-color: var(--accent, #FF5500); box-shadow: 0 12px 36px rgba(255,85,0,0.18); }
+  .home-search-wrap input { flex: 1; background: transparent; border: none; outline: none; color: #F8FAFC; font-size: 14px; }
+  .home-search-wrap input::placeholder { color: #64748B; }
+  .home-search-go { background: linear-gradient(135deg, #FF6A1A, #EA580C); color: #fff; border: none; border-radius: 999px; padding: 8px 18px; font-weight: 700; font-size: 13px; cursor: pointer; transition: transform 0.15s; }
+  .home-search-go:hover { transform: scale(1.04); }
+  .speed-grid { display: grid; grid-template-columns: repeat(6, minmax(92px, 1fr)); gap: 12px; width: 100%; max-width: 660px; margin: 16px auto 10px; }
+  @media (max-width: 780px) { .speed-grid { grid-template-columns: repeat(3, 1fr); } }
+  .speed-tile { background: rgba(20, 25, 40, 0.85); border: 1px solid #25304B; border-radius: 14px; padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 7px; cursor: pointer; color: #E2E8F0; font-size: 11.5px; font-weight: 600; transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease; }
+  .speed-tile:hover { transform: translateY(-3px); border-color: var(--accent, #FF5500); background: #1B2338; }
+  .speed-ico { width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 18px; background: #101524; border: 1px solid #283552; }
+  .apps-hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
+  .hub-card { background: #141928; border: 1px solid #26314A; border-radius: 12px; padding: 12px; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: transform 0.15s, border-color 0.15s, background 0.15s; text-align: left; color: #F1F5F9; }
+  .hub-card:hover { transform: translateY(-2px); border-color: #38BDF8; background: #1A2236; }
+  .hub-ico { font-size: 20px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: #0E1320; flex-shrink: 0; }
+  .hub-title { font-size: 12.5px; font-weight: 700; color: #fff; }
+  .hub-sub { font-size: 10.5px; color: #94A3B8; margin-top: 1px; }
+  #bgUpdateToast { position: fixed; right: 18px; bottom: 18px; z-index: 9999; width: 310px; background: rgba(15, 20, 34, 0.96); backdrop-filter: blur(12px); border: 1px solid #2C3D63; border-radius: 14px; padding: 12px 14px; box-shadow: 0 14px 36px rgba(0,0,0,0.55); display: none; animation: shershaFadeUp 0.25s ease; }
+  #bgUpdateToast .upd-bar { height: 5px; background: #1E293B; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+  #bgUpdateToast .upd-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #FF6A1A, #38BDF8); transition: width 0.25s ease; }
 </style>
 </head>
 <body>
@@ -277,37 +303,23 @@
     <button class="nav-btn" onclick="activeWv()?.goForward()" title="Forward">→</button>
     <button class="nav-btn" onclick="activeWv()?.reload()" title="Reload">↻</button>
     <button class="nav-btn" onclick="showHome()" title="Home">⌂</button>
-    <button class="pill-btn on" id="btnShield" onclick="toggleShields()">🛡 <span class="badge" id="adsBadge">0</span></button>
-    <button class="pill-btn" id="btnVpn" onclick="toggleVpn()">🌐 VPN</button>
-    <button class="pill-btn on" id="btnUnlockCopy" onclick="toggleUnlockCopy()" title="Unlock Right-Click &amp; Copy">🔓 Copy</button>
+    <button class="pill-btn on" id="btnShield" onclick="toggleShields()" title="Ad &amp; Tracker Shields">🛡 <span class="badge" id="adsBadge">0</span></button>
     <div class="url-box">
       <span id="urlLockIcon">🔒</span>
       <input id="urlInput" placeholder="Search privately or enter URL..." onkeydown="if(event.key==='Enter') navigate(this.value)">
       <button class="star-btn" id="btnStarBm" onclick="toggleCurrentBookmark()" title="Save Bookmark">☆</button>
     </div>
-    <button class="pill-btn" id="btnMediaGrab" onclick="openMediaGrabber()" title="1DM Video &amp; Audio Grabber">⬇ Videos <span class="badge badge-dark" id="mediaBadge">0</span></button>
-    <button class="pill-btn" onclick="openDownloadsModal()" title="1DM Command Center">⬇ 1DM</button>
-    <button class="pill-btn" onclick="openPlayerHub()" title="Shersha Player (Local &amp; Downloaded Media)">🎬 Player</button>
-    <button class="pill-btn" onclick="openShareModal()" title="Shersha Share (Offline Wi-Fi / LAN)">📡 Share</button>
-    <button class="pill-btn" onclick="openGamesModal()" title="Offline Games Arcade">🎮 Games</button>
-    <button class="pill-btn" onclick="openHistoryModal()" title="History &amp; Bookmarks A–Z">📜</button>
-    <button class="pill-btn" onclick="openFormToolsModal()" title="Form Tools, Autofill &amp; Exact-KB Compressor">🧰 Tools</button>
-    <button class="pill-btn orange" onclick="openPowerSuiteModal('passwords')" title="Power Suite: Passwords, Userscripts, Translate, Hide Element, DNS, Torrents, Backup &amp; Themes">⚡ Power</button>
-    <button class="pill-btn" id="btnNightMode" onclick="openNightCaptchaModal()" title="Night Mode &amp; Blue-Light Filter">🌙 Night</button>
-    <button class="pill-btn blue" id="btnCaptchaHelper" onclick="runCaptchaHelperOnTab()" title="Smart Form Captcha Helper (Focus &amp; Simple Text Math)">🧩 Captcha</button>
+    <button class="pill-btn" onclick="openDownloadsModal()" title="1DM Downloads Command Center">⬇ 1DM</button>
+    <button class="pill-btn orange" onclick="openPowerSuiteModal('passwords')" title="Power Suite: Passwords, Userscripts, Translate, DNS, Torrents, Backup &amp; Themes">⚡ Power</button>
+    <button class="pill-btn" id="btnNightMode" onclick="openNightCaptchaModal()" title="Night Mode &amp; Captcha Helper">🌙</button>
     <div class="zoom-group" title="Page Zoom (Ctrl +/-/0)">
       <button class="zoom-btn" onclick="changePageZoom(-0.1)" title="Zoom Out (Ctrl -)">−</button>
       <span class="zoom-val" id="zoomValLabel" onclick="resetPageZoom()" title="Click to Reset 100%">100%</span>
       <button class="zoom-btn" onclick="changePageZoom(0.1)" title="Zoom In (Ctrl +)">+</button>
     </div>
-    <button class="pill-btn" onclick="takeQuickScreenshot()" title="Take Screenshot">📸 Shot</button>
+    <button class="pill-btn" onclick="takeQuickScreenshot()" title="Screenshot">📸</button>
     <button class="pill-btn" id="btnScreenRec" onclick="openScreenRecorderModal()" title="Screen Recorder">⏺ Rec</button>
-    <button class="pill-btn purple" id="btnVault" onclick="openVaultModal()" title="Locked Vault Tab">🔒</button>
-    <button class="pill-btn" onclick="toggleReadingMode()" title="Reading Mode">📖</button>
-    <button class="pill-btn" onclick="printPage()" title="Print / Save PDF">🖨</button>
-    <button class="pill-btn" onclick="openUpdateModal()" title="Check for Updates">↻</button>
-    <button class="pill-btn" onclick="openSettingsModal('general')" title="Full Settings &amp; Privacy Policy">⚙</button>
-    <button class="pill-btn" style="color:#FF5252" onclick="shredData()" title="Shred Session Data">🔥</button>
+    <button class="pill-btn" onclick="openSettingsModal('apps')" title="Settings, Videos, Player, Games &amp; All Tools">⚙</button>
   </div>
   <div class="offline-banner" id="offlineBanner">
     <span>⚠ Internet disconnected — your tabs &amp; logins are safe. Auto-resume is ON.</span>
@@ -318,32 +330,43 @@
   <div class="content-area" id="contentArea">
     <div class="home-dash" id="homeDash">
       <div class="logo-anim-wrap sm"><div class="logo-glow"></div><div class="logo-ring"></div><img class="logo-anim-img" src="assets/icon.png" alt="Shersha Browser"></div>
-      <h1 id="homeTitle">Shersha Browser Desktop <span id="verPill" class="badge" style="vertical-align:middle">v1.5.3</span></h1>
+      <h1 id="homeTitle">Shersha Browser <span id="verPill" class="badge" style="vertical-align:middle">v1.6.0</span></h1>
       <p id="homeSub"><span class="home-rotator" id="homeRotator">Ultra-Fast 16x/24x Download Engine • Zero Mid-Stream Drops</span></p>
-      <div class="stats-row">
+      <div class="home-search-wrap">
+        <span style="color:#64748B;font-size:15px;">🔎</span>
+        <input id="homeSearchInput" placeholder="Search the web privately or enter URL…" onkeydown="if(event.key==='Enter'){const v=this.value.trim();if(v){navigate(v);this.value='';}}">
+        <button class="home-search-go" onclick="const inp=document.getElementById('homeSearchInput');const v=inp?inp.value.trim():'';if(v){navigate(v);inp.value='';}">Go</button>
+      </div>
+      <div class="stats-row" style="margin-bottom:6px;">
         <div class="stat"><h2 id="stAds">0</h2><p>Ads &amp; Trackers</p></div>
         <div class="stat"><h2 id="stHttps" style="color:#00C853">0</h2><p>HTTPS Upgrades</p></div>
         <div class="stat"><h2 id="stSaved" style="color:#7C4DFF">0 MB</h2><p>Data Saved</p></div>
       </div>
-      <div class="quick-grid">
-        <button class="pill-btn" onclick="navigate('https://search.brave.com')">Brave Search</button>
-        <button class="pill-btn" onclick="navigate('https://duckduckgo.com')">DuckDuckGo</button>
-        <button class="pill-btn" onclick="navigate('https://www.youtube.com')">YouTube</button>
-        <button class="pill-btn orange" onclick="navigate('https://br.smartpds.nic.in/login')">SmartPDS Bihar</button>
-        <button class="pill-btn" onclick="navigate('https://en.wikipedia.org')">Wikipedia</button>
-        <button class="pill-btn" onclick="navigate('https://github.com')">GitHub</button>
-        <button class="pill-btn orange" onclick="openDownloadsModal()">⬇ 1DM Center</button>
-        <button class="pill-btn green" onclick="openPlayerHub()">🎬 Player</button>
-        <button class="pill-btn blue" onclick="openShareModal()">📡 Share (LAN)</button>
-        <button class="pill-btn" onclick="openGamesModal()">🎮 Offline Games</button>
-        <button class="pill-btn" onclick="openFormToolsModal()">🧰 Form Tools</button>
-        <button class="pill-btn purple" onclick="openVaultModal()">🔒 Vault Tab</button>
-        <button class="pill-btn" onclick="openHistoryModal()">📜 History / A–Z</button>
+      <div class="speed-grid">
+        <div class="speed-tile" onclick="navigate('https://search.brave.com')"><div class="speed-ico">🦁</div><span>Brave Search</span></div>
+        <div class="speed-tile" onclick="navigate('https://www.youtube.com')"><div class="speed-ico">▶</div><span>YouTube</span></div>
+        <div class="speed-tile" onclick="navigate('https://br.smartpds.nic.in/login')"><div class="speed-ico" style="border-color:#EA580C;">🏛</div><span>SmartPDS</span></div>
+        <div class="speed-tile" onclick="navigate('https://github.com')"><div class="speed-ico">💻</div><span>GitHub</span></div>
+        <div class="speed-tile" onclick="navigate('https://en.wikipedia.org')"><div class="speed-ico">📚</div><span>Wikipedia</span></div>
+        <div class="speed-tile" onclick="openSettingsModal('apps')"><div class="speed-ico" style="border-color:#38BDF8;">⊞</div><span>All Apps</span></div>
       </div>
       <div class="bm-row" id="homeBookmarks"></div>
-      <p style="font-size:11px;color:#64748B;margin-top:6px;">
+      <p style="font-size:11px;color:#64748B;margin-top:12px;">
         © 2026 TAUFIQUE SHERSHA • <a href="#" style="color:#FF8A4C;text-decoration:none" onclick="openSettingsModal('privacy_policy');return false;">Privacy Policy</a> • <a href="#" style="color:#38BDF8;text-decoration:none" onclick="openUpdateModal();return false;">Check Updates</a>
       </p>
+    </div>
+  </div>
+
+  <!-- Floating Background Auto-Update Toast -->
+  <div id="bgUpdateToast">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <div style="font-size:12.5px;font-weight:700;color:#F8FAFC;" id="bgUpdTitle">⬇ Background Update</div>
+      <button onclick="document.getElementById('bgUpdateToast').style.display='none'" style="background:transparent;border:none;color:#94A3B8;cursor:pointer;font-size:14px;">✕</button>
+    </div>
+    <div style="font-size:11.5px;color:#CBD5E1;margin-top:4px;" id="bgUpdText">Checking for updates…</div>
+    <div class="upd-bar" id="bgUpdBarWrap"><div class="upd-fill" id="bgUpdFill"></div></div>
+    <div class="row-gap" id="bgUpdActions" style="display:none;margin-top:10px;justify-content:flex-end;">
+      <button class="pill-btn orange" onclick="installBgUpdateNow()">↻ Install &amp; Restart</button>
     </div>
   </div>
 
@@ -1605,13 +1628,13 @@
   async function toggleVpn() {
     appSettings.vpnProxyMode = !appSettings.vpnProxyMode;
     await window.shershaAPI.updateSettings(appSettings);
-    document.getElementById('btnVpn').classList.toggle('on', appSettings.vpnProxyMode);
+    document.getElementById('btnVpn')?.classList.toggle('on', appSettings.vpnProxyMode);
   }
 
   async function toggleUnlockCopy() {
     appSettings.unlockRightClickCopy = (appSettings.unlockRightClickCopy === false);
     await window.shershaAPI.updateSettings(appSettings);
-    document.getElementById('btnUnlockCopy').classList.toggle('on', appSettings.unlockRightClickCopy !== false);
+    document.getElementById('btnUnlockCopy')?.classList.toggle('on', appSettings.unlockRightClickCopy !== false);
     if (appSettings.unlockRightClickCopy !== false) {
       activeWv()?.executeJavaScript("(function(){try{document.querySelectorAll('*').forEach(function(e){e.style.userSelect='text';e.style.webkitUserSelect='text';});document.oncontextmenu=null;document.onselectstart=null;document.oncopy=null;}catch(e){}})()").catch(()=>{});
     }
@@ -1867,6 +1890,7 @@
     const af = storeCache.autofill || {};
     const tabsBar = `
       <div class="set-tabs">
+        <button class="filter-chip ${tab==='apps'?'active':''}" onclick="openSettingsModal('apps')">Apps &amp; Tools</button>
         <button class="filter-chip ${tab==='general'?'active':''}" onclick="openSettingsModal('general')">General</button>
         <button class="filter-chip ${tab==='privacy'?'active':''}" onclick="openSettingsModal('privacy')">Privacy &amp; Security</button>
         <button class="filter-chip ${tab==='downloads'?'active':''}" onclick="openSettingsModal('downloads')">Speed &amp; Downloads</button>
@@ -1875,7 +1899,27 @@
       </div>`;
 
     let body = '';
-    if (tab === 'general') {
+    if (tab === 'apps') {
+      const mList = (activeTab() && mediaByWc.get(activeTab().wcId)) || [];
+      body = `
+        <div class="apps-hub-grid">
+          <div class="hub-card" onclick="closeModal();openMediaGrabber()"><div class="hub-ico">⬇</div><div><div class="hub-title">Videos (${mList.length})</div><div class="hub-sub">1DM Media Grabber</div></div></div>
+          <div class="hub-card" onclick="closeModal();openPlayerHub()"><div class="hub-ico">🎬</div><div><div class="hub-title">Shersha Player</div><div class="hub-sub">Loop All • Auto-Resume</div></div></div>
+          <div class="hub-card" onclick="closeModal();openShareModal()"><div class="hub-ico">📡</div><div><div class="hub-title">Shersha Share</div><div class="hub-sub">Offline Wi-Fi / LAN</div></div></div>
+          <div class="hub-card" onclick="closeModal();openGamesModal()"><div class="hub-ico">🎮</div><div><div class="hub-title">Offline Games</div><div class="hub-sub">Runner &amp; Turbo Snake</div></div></div>
+          <div class="hub-card" onclick="closeModal();openHistoryModal()"><div class="hub-ico">📜</div><div><div class="hub-title">History &amp; A–Z</div><div class="hub-sub">Bookmarks &amp; Visits</div></div></div>
+          <div class="hub-card" onclick="closeModal();openFormToolsModal()"><div class="hub-ico">🧰</div><div><div class="hub-title">Form Tools</div><div class="hub-sub">Autofill &amp; KB Resize</div></div></div>
+          <div class="hub-card" onclick="closeModal();runCaptchaHelperOnTab()"><div class="hub-ico">🧩</div><div><div class="hub-title">Captcha Helper</div><div class="hub-sub">Smart Form Focus</div></div></div>
+          <div class="hub-card" onclick="closeModal();openVaultModal()"><div class="hub-ico">🔒</div><div><div class="hub-title">Locked Vault</div><div class="hub-sub">Private PIN Tab</div></div></div>
+          <div class="hub-card" onclick="closeModal();toggleReadingMode()"><div class="hub-ico">📖</div><div><div class="hub-title">Reading Mode</div><div class="hub-sub">Distraction-Free</div></div></div>
+          <div class="hub-card" onclick="closeModal();printPage()"><div class="hub-ico">🖨</div><div><div class="hub-title">Print / PDF</div><div class="hub-sub">Save Active Page</div></div></div>
+          <div class="hub-card" onclick="toggleVpn();openSettingsModal('apps')"><div class="hub-ico">🌐</div><div><div class="hub-title">VPN: ${appSettings.vpnProxyMode?'ON':'OFF'}</div><div class="hub-sub">Proxy Translate Mode</div></div></div>
+          <div class="hub-card" onclick="toggleUnlockCopy();openSettingsModal('apps')"><div class="hub-ico">🔓</div><div><div class="hub-title">Copy: ${appSettings.unlockRightClickCopy!==false?'ON':'OFF'}</div><div class="hub-sub">Right-Click Unlock</div></div></div>
+          <div class="hub-card" onclick="closeModal();openPowerSuiteModal('passwords')"><div class="hub-ico">⚡</div><div><div class="hub-title">Power Suite</div><div class="hub-sub">DNS, Scripts, Backup</div></div></div>
+          <div class="hub-card" onclick="closeModal();openUpdateModal()"><div class="hub-ico">↻</div><div><div class="hub-title">Software Update</div><div class="hub-sub">v${escapeHtml(appVersion)}</div></div></div>
+          <div class="hub-card" style="border-color:rgba(255,82,82,0.4);" onclick="closeModal();shredData()"><div class="hub-ico" style="color:#FF5252;">🔥</div><div><div class="hub-title" style="color:#FF8A80;">Shred Data</div><div class="hub-sub">Clear Session</div></div></div>
+        </div>`;
+    } else if (tab === 'general') {
       body = `
         <div class="dl-item"><div class="dl-row"><span>Default Search Engine</span>
           <select onchange="appSettings.searchEngine=this.value;window.shershaAPI.updateSettings(appSettings)" style="background:#0F111A;color:#fff;padding:6px;border-radius:6px;border:1px solid #334155">
@@ -1887,6 +1931,7 @@
         <div class="dl-item"><div class="dl-row"><span>Restore Open Tabs &amp; Logins on Startup</span><input type="checkbox" ${appSettings.restoreSession!==false?'checked':''} onchange="appSettings.restoreSession=this.checked;window.shershaAPI.updateSettings(appSettings)"></div></div>
         <div class="dl-item"><div class="dl-row"><span>Auto-Resume Tabs When Internet Returns</span><input type="checkbox" ${appSettings.autoResumeOnline!==false?'checked':''} onchange="appSettings.autoResumeOnline=this.checked;window.shershaAPI.updateSettings(appSettings)"></div></div>
         <div class="dl-item"><div class="dl-row"><span>Auto-Capture Form Fields (Non-Password)</span><input type="checkbox" ${appSettings.autoCaptureForm!==false?'checked':''} onchange="appSettings.autoCaptureForm=this.checked;window.shershaAPI.updateSettings(appSettings)"></div></div>
+        <div class="dl-item"><div class="dl-row"><span>Background Auto-Download Updates</span><input type="checkbox" ${appSettings.autoDownloadUpdates!==false?'checked':''} onchange="appSettings.autoDownloadUpdates=this.checked;window.shershaAPI.updateSettings(appSettings);if(this.checked)window.shershaAPI.triggerBgUpdateCheck();"></div></div>
         <div class="row-gap" style="margin-top:10px;">
           <button class="pill-btn orange" style="flex:1;padding:10px" onclick="openUpdateModal()">↻ Check for Updates (v${escapeHtml(appVersion)})</button>
           <button class="pill-btn blue" style="flex:1;padding:10px" onclick="createProfileTab();closeModal()">+ New Profile Login Tab</button>
@@ -2738,6 +2783,38 @@
       if (document.getElementById('modalBg').style.display === 'flex' && modalMode === 'media') renderMediaModal();
     }
   });
+  let bgReadyFilePath = '';
+  function renderBgUpdateToast(st) {
+    const toast = document.getElementById('bgUpdateToast');
+    const title = document.getElementById('bgUpdTitle');
+    const text = document.getElementById('bgUpdText');
+    const fill = document.getElementById('bgUpdFill');
+    const bar = document.getElementById('bgUpdBarWrap');
+    const acts = document.getElementById('bgUpdActions');
+    if (!toast || !st) return;
+    if (st.stage === 'downloading') {
+      toast.style.display = 'block';
+      if (title) title.textContent = `⬇ Updating to v${st.version || ''} in background`;
+      if (text) text.textContent = st.text || 'Downloading…';
+      if (bar) bar.style.display = 'block';
+      if (fill) fill.style.width = (st.progress || 0) + '%';
+      if (acts) acts.style.display = 'none';
+    } else if (st.stage === 'ready') {
+      bgReadyFilePath = st.filePath || '';
+      toast.style.display = 'block';
+      if (title) title.textContent = `✅ Update v${st.version || ''} Ready`;
+      if (text) text.textContent = 'Downloaded silently. Click below to install & restart.';
+      if (bar) bar.style.display = 'none';
+      if (acts) acts.style.display = 'flex';
+    }
+  }
+  async function installBgUpdateNow() {
+    const r = await window.shershaAPI.installDownloadedUpdate(bgReadyFilePath);
+    if (!r || !r.ok) showToast('Install failed: ' + ((r && r.error) || 'error'));
+  }
+  if (window.shershaAPI.onBgUpdateStatus) {
+    window.shershaAPI.onBgUpdateStatus(renderBgUpdateToast);
+  }
   window.shershaAPI.onUpdateProgress(p => {
     const txt = document.getElementById('updProgText');
     const fill = document.getElementById('updProgFill');

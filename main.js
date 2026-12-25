@@ -119,6 +119,7 @@ let settings = {
   smartClipboardDetect: true,
   parallelThreads: 16,
   autoResumeOnline: true,
+  autoDownloadUpdates: true,
   restoreSession: true,
   autoCaptureForm: true,
   doNotTrack: true,
@@ -1984,9 +1985,110 @@ ipcMain.handle('save-recording-buffer', async (_, payload) => {
   }
 });
 
+// ===== PRO BACKGROUND AUTO-UPDATER (v1.6.0) =====
+let bgUpdateState = { stage: 'idle', version: '', progress: 0, text: '', filePath: '' };
+let bgUpdateInFlight = false;
+
+function emitBgUpdate(patch) {
+  bgUpdateState = Object.assign({}, bgUpdateState, patch);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('bg-update-status', bgUpdateState);
+  }
+}
+
+async function runBackgroundUpdateCheck() {
+  if (bgUpdateInFlight || settings.autoDownloadUpdates === false) return;
+  bgUpdateInFlight = true;
+  const currentVersion = app.getVersion();
+  try {
+    const res = await fetch('https://api.github.com/repos/taufiqueshersha/shersha-browser-desktop/releases/latest', {
+      headers: { 'User-Agent': `ShershaBrowser/${currentVersion}`, 'Accept': 'application/vnd.github+json' }
+    });
+    if (!res.ok) { bgUpdateInFlight = false; return; }
+    const data = await res.json();
+    const latestVersion = String(data.tag_name || data.name || currentVersion).replace(/^v/i, '');
+    if (compareSemver(latestVersion, currentVersion) <= 0) {
+      emitBgUpdate({ stage: 'up_to_date', version: currentVersion, progress: 0, text: '' });
+      bgUpdateInFlight = false;
+      return;
+    }
+    const assets = Array.isArray(data.assets) ? data.assets : [];
+    const setupAsset = assets.find(a => /setup.*\.exe$/i.test(a.name || '')) || assets.find(a => /\.exe$/i.test(a.name || '')) || null;
+    if (!setupAsset || !setupAsset.browser_download_url) { bgUpdateInFlight = false; return; }
+
+    const updDir = path.join(app.getPath('downloads'), 'Shersha_Updates');
+    fs.mkdirSync(updDir, { recursive: true });
+    const safeName = String(setupAsset.name || `Shersha_Browser_${latestVersion}.exe`).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_');
+    const outPath = path.join(updDir, safeName);
+
+    // Already downloaded in background?
+    if (fs.existsSync(outPath) && (!setupAsset.size || fs.statSync(outPath).size >= setupAsset.size * 0.95)) {
+      emitBgUpdate({ stage: 'ready', version: latestVersion, progress: 100, text: `Update v${latestVersion} ready to install`, filePath: outPath });
+      bgUpdateInFlight = false;
+      return;
+    }
+
+    emitBgUpdate({ stage: 'downloading', version: latestVersion, progress: 0, text: `Downloading update v${latestVersion}… 0%`, filePath: '' });
+    const dl = await fetch(setupAsset.browser_download_url, {
+      headers: { 'User-Agent': `ShershaBrowser/${currentVersion}` },
+      redirect: 'follow'
+    });
+    if (!dl.ok) throw new Error(`HTTP ${dl.status}`);
+    const total = Number(dl.headers.get('content-length') || setupAsset.size || 0);
+    const tmpPath = outPath + '.part';
+    const ws = fs.createWriteStream(tmpPath);
+    const reader = dl.body.getReader();
+    let got = 0;
+    let lastEmit = 0;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      ws.write(Buffer.from(value));
+      got += value.length;
+      const now = Date.now();
+      if (now - lastEmit >= 350) {
+        lastEmit = now;
+        const pct = total > 0 ? Math.min(99, Math.floor((got * 100) / total)) : 0;
+        const mbGot = (got / 1048576).toFixed(1);
+        const mbTot = total > 0 ? ` / ${(total / 1048576).toFixed(1)} MB` : ' MB';
+        emitBgUpdate({ stage: 'downloading', version: latestVersion, progress: pct, text: `Updating v${latestVersion} (${pct}% • ${mbGot}${mbTot})` });
+      }
+    }
+    await new Promise(resolve => ws.end(resolve));
+    try { if (fs.existsSync(outPath)) fs.unlinkSync(outPath); } catch (_) {}
+    fs.renameSync(tmpPath, outPath);
+    emitBgUpdate({ stage: 'ready', version: latestVersion, progress: 100, text: `Update v${latestVersion} ready to install`, filePath: outPath });
+  } catch (err) {
+    emitBgUpdate({ stage: 'idle', progress: 0, text: '' });
+  } finally {
+    bgUpdateInFlight = false;
+  }
+}
+
+ipcMain.handle('get-bg-update-state', () => bgUpdateState);
+ipcMain.handle('trigger-bg-update-check', () => {
+  runBackgroundUpdateCheck().catch(() => {});
+  return { ok: true };
+});
+ipcMain.handle('install-downloaded-update', async (_, filePath) => {
+  const fp = filePath || bgUpdateState.filePath;
+  if (!fp || !fs.existsSync(fp)) return { ok: false, error: 'Installer file not found.' };
+  const openErr = await shell.openPath(fp);
+  if (openErr) return { ok: false, error: openErr };
+  setTimeout(() => {
+    try { if (shareServer) shareServer.close(); } catch (_) {}
+    try { app.exit(0); } catch (_) { app.quit(); }
+  }, 800);
+  return { ok: true };
+});
+
 app.whenReady().then(() => {
   try { powerSaveBlocker.start('prevent-app-suspension'); } catch (_) {}
   createWindow();
+  // Silent background check 5s after launch & every 30 min
+  setTimeout(() => { runBackgroundUpdateCheck().catch(() => {}); }, 5000);
+  setInterval(() => { runBackgroundUpdateCheck().catch(() => {}); }, 30 * 60 * 1000);
   if (settings.customDns && settings.customDns !== 'default') {
     applySecureDns(settings.customDns, settings.customDnsUrl);
   }
