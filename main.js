@@ -1,4 +1,13 @@
-const { app, BrowserWindow, ipcMain, session, dialog, Menu, shell, Tray, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, session, dialog, Menu, shell, Tray, clipboard, powerSaveBlocker } = require('electron');
+
+// Stability switches: prevent mid-video YouTube stalls, QUIC drops on Jio/Airtel & background throttling
+try {
+  app.commandLine.appendSwitch('disable-quic');
+  app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+  app.commandLine.appendSwitch('disable-background-timer-throttling');
+  app.commandLine.appendSwitch('disable-renderer-backgrounding');
+  app.commandLine.appendSwitch('ignore-gpu-blocklist');
+} catch (_) {}
 const path = require('path');
 const fs = require('fs');
 const { URL } = require('url');
@@ -142,7 +151,8 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      webviewTag: true
+      webviewTag: true,
+      backgroundThrottling: false
     }
   });
 
@@ -354,8 +364,10 @@ function setupPrivacyEngine(sesRef) {
         host.startsWith('192.168.') || host.startsWith('10.') || host.endsWith('.local');
       if (isLocal) return callback({});
 
-      const isGov = host.endsWith('.gov.in') || host.endsWith('.nic.in');
-      const isYtSafe = YT_SAFE_HOSTS.some(h => host === h || host.endsWith('.' + h));
+      let refHost = '';
+      try { if (details.referrer) refHost = new URL(details.referrer).hostname.toLowerCase(); } catch (_) {}
+      const isGov = host.endsWith('.gov.in') || host.endsWith('.nic.in') || refHost.endsWith('.gov.in') || refHost.endsWith('.nic.in');
+      const isYtSafe = YT_SAFE_HOSTS.some(h => host === h || host.endsWith('.' + h) || refHost === h || refHost.endsWith('.' + h));
       if (isGov || isYtSafe) return callback({});
 
       if (settings.shieldsEnabled) {
@@ -709,6 +721,11 @@ app.on('web-contents-created', (_, contents) => {
 
     const injectUnlock = () => {
       if (settings.unlockRightClickCopy !== false) {
+        const curU = (contents.getURL() || '').toLowerCase();
+        if (curU.includes('.nic.in') || curU.includes('.gov.in')) {
+          contents.executeJavaScript(`(()=>{if(document.getElementById('shersha-gov-copy-css'))return;const s=document.createElement('style');s.id='shersha-gov-copy-css';s.textContent='*,*::before,*::after{-webkit-user-select:text!important;user-select:text!important;}';(document.head||document.documentElement).appendChild(s);})()`).catch(() => {});
+          return;
+        }
         contents.executeJavaScript(UNLOCK_RIGHT_CLICK_COPY_JS).catch(() => {});
       }
     };
@@ -730,6 +747,11 @@ app.on('web-contents-created', (_, contents) => {
     contents.on('dom-ready', injectUnlock);
     const injectNightModeCss = () => {
       try {
+        const curU = (contents.getURL() || '').toLowerCase();
+        if (curU.includes('.nic.in') || curU.includes('.gov.in')) {
+          contents.executeJavaScript(`(()=>{const el=document.getElementById('__shersha_dark_css');if(el)el.remove();})()`).catch(() => {});
+          return;
+        }
         if (settings.nightMode && settings.nightDarkWebsites !== false) {
           contents.executeJavaScript(`(()=>{if(document.getElementById('__shersha_dark_css'))return;const st=document.createElement('style');st.id='__shersha_dark_css';st.textContent='html{filter:invert(0.92) hue-rotate(180deg)!important;background:#111!important;}img,video,picture,canvas,svg,iframe,[style*="background-image"]{filter:invert(1) hue-rotate(180deg)!important;}';(document.head||document.documentElement).appendChild(st);})()`).catch(() => {});
         } else {
@@ -1871,6 +1893,7 @@ ipcMain.handle('import-backup', async () => {
 });
 
 app.whenReady().then(() => {
+  try { powerSaveBlocker.start('prevent-app-suspension'); } catch (_) {}
   createWindow();
   if (settings.customDns && settings.customDns !== 'default') {
     applySecureDns(settings.customDns, settings.customDnsUrl);

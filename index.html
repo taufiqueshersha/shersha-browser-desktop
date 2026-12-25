@@ -212,6 +212,32 @@
   .nm-slider-row input[type=range] { flex: 1; accent-color: #FF8A3D; }
   .nm-val { width: 38px; text-align: right; font-size: 12px; color: #94A3B8; font-weight: 700; }
   .pill-btn.night-on { background: linear-gradient(135deg, #F59E0B, #EA580C); color: #fff; border-color: #FDBA74; box-shadow: 0 0 12px rgba(245,158,11,0.4); }
+  /* Professional Animated Home Screen (v1.5.2) */
+  #homeTitle {
+    background: linear-gradient(90deg, #FFFFFF 0%, #FF8A3D 35%, #38BDF8 65%, #FFFFFF 100%);
+    background-size: 240% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shershaShimmer 4.5s linear infinite, shershaFadeUp 0.6s ease both;
+    letter-spacing: -0.3px;
+  }
+  #homeTitle .badge { -webkit-text-fill-color: #fff; }
+  @keyframes shershaShimmer { 0% { background-position: 0% center; } 100% { background-position: 240% center; } }
+  .home-rotator {
+    min-height: 22px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--accent, #FF5500);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    display: inline-block;
+  }
+  .home-rotator.fade-out { opacity: 0; transform: translateY(-6px); }
+  .logo-anim-wrap.sm { animation: shershaFloat 3.6s ease-in-out infinite; }
+  .logo-anim-wrap.sm .logo-glow { animation: shershaPulseGlow 2.8s ease-in-out infinite; }
+  @keyframes shershaPulseGlow { 0%,100% { transform: scale(1); opacity: 0.55; } 50% { transform: scale(1.18); opacity: 0.9; } }
+  .quick-grid .pill-btn { transition: transform 0.16s ease, box-shadow 0.16s ease; }
+  .quick-grid .pill-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.35); }
 </style>
 </head>
 <body>
@@ -271,8 +297,8 @@
   <div class="content-area" id="contentArea">
     <div class="home-dash" id="homeDash">
       <div class="logo-anim-wrap sm"><div class="logo-glow"></div><div class="logo-ring"></div><img class="logo-anim-img" src="assets/icon.png" alt="Shersha Browser"></div>
-      <h1 id="homeTitle">Shersha Browser Desktop <span id="verPill" class="badge" style="vertical-align:middle">v1.5.1</span></h1>
-      <p id="homeSub" style="color:var(--accent, #FF5500);font-size:12.5px;">Power Suite (Passwords, Userscripts, Translate, DNS, Torrents, Backup, 5 Themes) • Shersha Player • 1DM Turbo • Auto-Update</p>
+      <h1 id="homeTitle">Shersha Browser Desktop <span id="verPill" class="badge" style="vertical-align:middle">v1.5.2</span></h1>
+      <p id="homeSub"><span class="home-rotator" id="homeRotator">Ultra-Fast 16x/24x Download Engine • Zero Mid-Stream Drops</span></p>
       <div class="stats-row">
         <div class="stat"><h2 id="stAds">0</h2><p>Ads &amp; Trackers</p></div>
         <div class="stat"><h2 id="stHttps" style="color:#00C853">0</h2><p>HTTPS Upgrades</p></div>
@@ -282,6 +308,7 @@
         <button class="pill-btn" onclick="navigate('https://search.brave.com')">Brave Search</button>
         <button class="pill-btn" onclick="navigate('https://duckduckgo.com')">DuckDuckGo</button>
         <button class="pill-btn" onclick="navigate('https://www.youtube.com')">YouTube</button>
+        <button class="pill-btn orange" onclick="navigate('https://br.smartpds.nic.in/login')">SmartPDS Bihar</button>
         <button class="pill-btn" onclick="navigate('https://en.wikipedia.org')">Wikipedia</button>
         <button class="pill-btn" onclick="navigate('https://github.com')">GitHub</button>
         <button class="pill-btn orange" onclick="openDownloadsModal()">⬇ 1DM Center</button>
@@ -470,10 +497,20 @@
     wv.addEventListener('did-navigate', (e) => updateTabUrl(tab, e.url));
     wv.addEventListener('did-navigate-in-page', (e) => updateTabUrl(tab, e.url));
     wv.addEventListener('page-title-updated', (e) => { tab.title = e.title; renderTabs(); });
+    wv.addEventListener('console-message', (e) => {
+      try {
+        const msg = String(e.message || '');
+        if (msg.startsWith('__SHERSHA_AUTOCAP__:')) {
+          const cap = JSON.parse(msg.slice('__SHERSHA_AUTOCAP__:'.length));
+          if (cap && typeof cap === 'object') {
+            storeCache.autofill = Object.assign({}, storeCache.autofill || {}, cap);
+            window.shershaAPI.storeSaveAutofill(storeCache.autofill).catch(()=>{});
+          }
+        }
+      } catch (_) {}
+    });
     wv.addEventListener('did-finish-load', () => {
-      if (appSettings.shieldsEnabled) {
-        wv.executeJavaScript(`setInterval(()=>{const s=document.querySelector('.ytp-ad-skip-button,.ytp-skip-ad-button');if(s)s.click();const a=document.querySelector('.ad-showing video');if(a){a.muted=true;a.playbackRate=16;}},600);`).catch(()=>{});
-      }
+      // Safe YouTube playback: no playbackRate=16 manipulation (prevents mid-video freezes/stalls)
       if (tab.url && /^https?:\/\//i.test(tab.url)) {
         if (tab.isVault) {
           window.shershaAPI.vaultAddHistory({ url: tab.url, title: tab.title });
@@ -482,8 +519,8 @@
           persistOpenTabs();
         }
         if (appSettings.autoCaptureForm !== false && !tab.isVault) {
-          // Soft form auto-capture hook (non-password fields only)
-          tab.wv.executeJavaScript(`(()=>{if(window.__shershaCap)return;window.__shershaCap=true;document.addEventListener('change',()=>{const d={};document.querySelectorAll('input,textarea').forEach(el=>{if(el.type==='password'||el.type==='file'||el.type==='hidden')return;const n=(el.name||el.id||el.placeholder||'').toLowerCase();const v=String(el.value||'').trim();if(!v)return;if(n.includes('email'))d.email=v;else if(n.includes('phone')||n.includes('mobile')||n.includes('tel'))d.phone=v;else if(n.includes('name'))d.fullName=v;else if(n.includes('pin')||n.includes('zip'))d.pincode=v;else if(n.includes('city'))d.city=v;else if(n.includes('state'))d.state=v;else if(n.includes('addr'))d.address=v;});if(Object.keys(d).length)localStorage.setItem('__shersha_last_cap',JSON.stringify(d));},true);})()`).catch(()=>{});
+          // Persistent Auto-Capture for Govt/SmartPDS & web forms (non-password fields only)
+          tab.wv.executeJavaScript(`(()=>{if(window.__shershaCap)return;window.__shershaCap=true;const cap=()=>{try{const d={};document.querySelectorAll('input,textarea').forEach(el=>{if(el.type==='password'||el.type==='file'||el.type==='hidden'||el.type==='submit'||el.type==='button')return;const n=(el.name||el.id||el.placeholder||el.getAttribute('aria-label')||'').toLowerCase();if(/captcha|vercode|security.?code/.test(n))return;const v=String(el.value||'').trim();if(!v||v.length<2)return;if(n.includes('email'))d.email=v;else if(n.includes('phone')||n.includes('mobile')||n.includes('tel')||n.includes('mob'))d.phone=v;else if(n.includes('user')||n.includes('login')||n.includes('dealer')||n.includes('fps')||n.includes('ration'))d.username=v;else if(n.includes('name'))d.fullName=v;else if(n.includes('pin')||n.includes('zip'))d.pincode=v;else if(n.includes('city')||n.includes('dist')||n.includes('block'))d.city=v;else if(n.includes('state'))d.state=v;else if(n.includes('addr'))d.address=v;});if(Object.keys(d).length)console.log('__SHERSHA_AUTOCAP__:'+JSON.stringify(d));}catch(e){}};document.addEventListener('change',cap,true);document.addEventListener('submit',cap,true);})()`).catch(()=>{});
         }
       }
       scanTabForVideos(tab);
@@ -2290,6 +2327,11 @@
     tabs.forEach(t => {
       if (!t || !t.wv) return;
       try {
+        const uLow = String(t.url || '').toLowerCase();
+        if (uLow.includes('.nic.in') || uLow.includes('.gov.in')) {
+          t.wv.executeJavaScript(`(()=>{const el=document.getElementById('__shersha_dark_css');if(el)el.remove();})()`).catch(()=>{});
+          return;
+        }
         if (on && appSettings.nightDarkWebsites !== false) {
           t.wv.executeJavaScript(`(()=>{if(document.getElementById('__shersha_dark_css'))return;const st=document.createElement('style');st.id='__shersha_dark_css';st.textContent='html{filter:invert(0.92) hue-rotate(180deg)!important;background:#111!important;}img,video,picture,canvas,svg,iframe,[style*="background-image"]{filter:invert(1) hue-rotate(180deg)!important;}';(document.head||document.documentElement).appendChild(st);})()`).catch(()=>{});
         } else {
@@ -2465,6 +2507,24 @@
       createTab('', false, 'persist:shersha_main', '');
     }
     setTimeout(() => { const sp = document.getElementById('splashOverlay'); if (sp) sp.classList.add('hide'); }, 1250);
+    // Home Screen rotating text animation
+    const homeTaglines = [
+      'Ultra-Fast 16x/24x Download Engine • Zero Mid-Stream Drops',
+      'SmartPDS Bihar & Govt Form Auto-Capture Ready',
+      'Shersha Player • 3-Way Loop All & Auto-Resume',
+      'Eye-Comfort Night Mode • Power Suite • Privacy Shield'
+    ];
+    let taglineIdx = 0;
+    setInterval(() => {
+      const el = document.getElementById('homeRotator');
+      if (!el) return;
+      el.classList.add('fade-out');
+      setTimeout(() => {
+        taglineIdx = (taglineIdx + 1) % homeTaglines.length;
+        el.textContent = homeTaglines[taglineIdx];
+        el.classList.remove('fade-out');
+      }, 320);
+    }, 3400);
   })();
 </script>
 </body>
