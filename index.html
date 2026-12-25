@@ -309,7 +309,7 @@
       <input id="urlInput" placeholder="Search privately or enter URL..." onkeydown="if(event.key==='Enter') navigate(this.value)">
       <button class="star-btn" id="btnStarBm" onclick="toggleCurrentBookmark()" title="Save Bookmark">☆</button>
     </div>
-    <button class="pill-btn" onclick="openDownloadsModal()" title="1DM Downloads Command Center">⬇ 1DM</button>
+    <button class="pill-btn" onclick="const _at=activeTab();if(_at&&isYouTubeWatch(_at.url))openMediaGrabber();else openDownloadsModal();" title="1DM Downloads &amp; YouTube HD/4K Grabber">⬇ 1DM <span class="badge" id="tbMediaBadge" style="display:none;background:#FF5500;color:#fff;">YT</span></button>
     <button class="pill-btn orange" onclick="openPowerSuiteModal('passwords')" title="Power Suite: Passwords, Userscripts, Translate, DNS, Torrents, Backup &amp; Themes">⚡ Power</button>
     <button class="pill-btn" id="btnNightMode" onclick="openNightCaptchaModal()" title="Night Mode &amp; Captcha Helper">🌙</button>
     <div class="zoom-group" title="Page Zoom (Ctrl +/-/0)">
@@ -330,7 +330,7 @@
   <div class="content-area" id="contentArea">
     <div class="home-dash" id="homeDash">
       <div class="logo-anim-wrap sm"><div class="logo-glow"></div><div class="logo-ring"></div><img class="logo-anim-img" src="assets/icon.png" alt="Shersha Browser"></div>
-      <h1 id="homeTitle">Shersha Browser <span id="verPill" class="badge" style="vertical-align:middle">v1.6.0</span></h1>
+      <h1 id="homeTitle">Shersha Browser <span id="verPill" class="badge" style="vertical-align:middle">v1.6.1</span></h1>
       <p id="homeSub"><span class="home-rotator" id="homeRotator">Ultra-Fast 16x/24x Download Engine • Zero Mid-Stream Drops</span></p>
       <div class="home-search-wrap">
         <span style="color:#64748B;font-size:15px;">🔎</span>
@@ -627,31 +627,33 @@
     const badge = document.getElementById('mediaBadge');
     const fab = document.getElementById('videoFab');
     const fabCount = document.getElementById('fabCount');
+    const tbBadge = document.getElementById('tbMediaBadge');
 
     if (!t || t.isHome) {
-      btn.classList.remove('has-media');
-      badge.textContent = '0';
-      badge.className = 'badge badge-dark';
-      fab.style.display = 'none';
+      if (btn) btn.classList.remove('has-media');
+      if (badge) { badge.textContent = '0'; badge.className = 'badge badge-dark'; }
+      if (tbBadge) tbBadge.style.display = 'none';
+      if (fab) fab.style.display = 'none';
       return;
     }
 
     const ytActive = isYouTubeWatch(t.url);
     const items = (t.wcId && mediaByWc.get(t.wcId)) ? mediaByWc.get(t.wcId) : [];
     const totalCount = ytActive ? Math.max(items.length, cachedYtStreams.length || 1) : items.length;
+    const labelTxt = ytActive && !cachedYtStreams.length && !items.length ? 'HD/4K' : String(totalCount);
 
-    badge.textContent = ytActive && !cachedYtStreams.length && !items.length ? 'YT' : String(totalCount);
+    if (badge) badge.textContent = ytActive && !cachedYtStreams.length && !items.length ? 'YT' : String(totalCount);
     if (totalCount > 0) {
-      btn.classList.add('has-media');
-      badge.className = 'badge';
-      badge.style.background = '#0F111A';
-      fab.style.display = 'flex';
-      fabCount.textContent = ytActive && !cachedYtStreams.length && !items.length ? 'HD/4K' : String(totalCount);
+      if (btn) btn.classList.add('has-media');
+      if (badge) { badge.className = 'badge'; badge.style.background = '#0F111A'; }
+      if (tbBadge) { tbBadge.textContent = ytActive ? 'YT' : String(totalCount); tbBadge.style.display = 'inline-block'; }
+      if (fab) fab.style.display = 'flex';
+      if (fabCount) fabCount.textContent = labelTxt;
     } else {
-      btn.classList.remove('has-media');
-      badge.className = 'badge badge-dark';
-      badge.style.background = '';
-      fab.style.display = 'none';
+      if (btn) btn.classList.remove('has-media');
+      if (badge) { badge.className = 'badge badge-dark'; badge.style.background = ''; }
+      if (tbBadge) tbBadge.style.display = 'none';
+      if (fab) fab.style.display = 'none';
     }
   }
 
@@ -2835,7 +2837,7 @@
     } catch (_) {
       createTab('', false, 'persist:shersha_main', '');
     }
-    setTimeout(() => { const sp = document.getElementById('splashOverlay'); if (sp) sp.classList.add('hide'); }, 1250);
+    try { const sp = document.getElementById('splashOverlay'); if (sp) setTimeout(() => sp.classList.add('hide'), 900); } catch (_) {}
     // Home Screen rotating text animation
     const homeTaglines = [
       'Ultra-Fast 16x/24x Download Engine • Zero Mid-Stream Drops',
@@ -2855,6 +2857,11 @@
       }, 320);
     }, 3400);
   })();
+  // Guaranteed Splash Screen Failsafe: never stay stuck on splash
+  setTimeout(() => {
+    const sp = document.getElementById('splashOverlay');
+    if (sp) sp.classList.add('hide');
+  }, 1500);
 </script>
 </body>
 </html>

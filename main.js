@@ -7,6 +7,9 @@ try {
   app.commandLine.appendSwitch('disable-background-timer-throttling');
   app.commandLine.appendSwitch('disable-renderer-backgrounding');
   app.commandLine.appendSwitch('ignore-gpu-blocklist');
+  if (process.platform === 'win32') {
+    app.setAppUserModelId('com.shersha.browser.desktop');
+  }
 } catch (_) {}
 const path = require('path');
 const fs = require('fs');
@@ -145,7 +148,7 @@ function createWindow() {
     minWidth: 960,
     minHeight: 620,
     title: 'Shersha Browser',
-    icon: path.join(__dirname, 'assets', 'icon.png'),
+    icon: path.join(__dirname, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     backgroundColor: '#0F111A',
     autoHideMenuBar: true,
     webPreferences: {
@@ -157,6 +160,10 @@ function createWindow() {
     }
   });
 
+  try {
+    const ic = nativeImage.createFromPath(path.join(__dirname, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png'));
+    if (!ic.isEmpty()) mainWindow.setIcon(ic);
+  } catch (_) {}
   mainWindow.loadFile('index.html');
   setupPrivacyEngine(session.defaultSession);
   setupPrivacyEngine(session.fromPartition('persist:shersha_main'));
@@ -951,7 +958,18 @@ async function fetchYouTubeStreams(videoId) {
           out.push({ url: f.url, quality: `Audio Only (M4A${mb})`, ext: 'm4a', userAgent: c.ua, category: 'audio', sizeBytes: Number(f.contentLength || 0) });
         }
       }
-      if (out.length > 0) return out;
+      if (out.length > 0) {
+        out.sort((a, b) => {
+          const rank = (s) => {
+            if (s.category === 'audio') return -1;
+            const m = String(s.quality || '').match(/(\d{3,4})p/);
+            const p = m ? Number(m[1]) : 0;
+            return p + (String(s.quality || '').includes('Video+Audio') ? 10 : 0);
+          };
+          return rank(b) - rank(a);
+        });
+        return out;
+      }
     } catch (_) {}
   }
   return [];
