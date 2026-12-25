@@ -52,6 +52,13 @@ contextBridge.exposeInMainWorld('shershaAPI', {
   savePlaybackPos: (payload) => ipcRenderer.invoke('store-save-playback', payload),
   getPlaybackPos: (filePath) => ipcRenderer.invoke('store-get-playback', filePath),
   getAllPlaybackPositions: () => ipcRenderer.invoke('store-get-all-playback'),
+  // Power Suite (Passwords, Userscripts, Torrents, Custom DNS, Cloud Backup)
+  storeSavePasswords: (list) => ipcRenderer.invoke('store-save-passwords', list),
+  storeSaveUserscripts: (list) => ipcRenderer.invoke('store-save-userscripts', list),
+  storeSaveTorrents: (list) => ipcRenderer.invoke('store-save-torrents', list),
+  applyDnsConfig: (cfg) => ipcRenderer.invoke('apply-dns-config', cfg),
+  exportBackup: (currentSettings) => ipcRenderer.invoke('export-backup', currentSettings),
+  importBackup: () => ipcRenderer.invoke('import-backup'),
   // Setup Partition Hooks for Multi-Login Tabs
   ensurePartition: (part) => ipcRenderer.invoke('ensure-partition', part),
   // Events

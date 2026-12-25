@@ -114,6 +114,9 @@ let settings = {
   autoCaptureForm: true,
   doNotTrack: true,
   accentColor: '#FF5500',
+  themePreset: 'sunset',
+  customDns: 'default',
+  customDnsUrl: '',
   homePage: 'home',
   searchEngine: 'brave',
   adsBlocked: 0,
@@ -704,8 +707,23 @@ app.on('web-contents-created', (_, contents) => {
         contents.executeJavaScript(UNLOCK_RIGHT_CLICK_COPY_JS).catch(() => {});
       }
     };
+    const injectUserscripts = () => {
+      try {
+        const curUrl = contents.getURL() || '';
+        if (!/^https?:\/\//i.test(curUrl)) return;
+        const st = loadStore();
+        const scripts = Array.isArray(st.userscripts) ? st.userscripts : [];
+        scripts.forEach(sc => {
+          if (!sc || !sc.enabled || !sc.code) return;
+          const m = String(sc.match || '*').trim();
+          if (m === '*' || curUrl.toLowerCase().includes(m.toLowerCase())) {
+            contents.executeJavaScript(sc.code).catch(() => {});
+          }
+        });
+      } catch (_) {}
+    };
     contents.on('dom-ready', injectUnlock);
-    contents.on('did-finish-load', injectUnlock);
+    contents.on('did-finish-load', () => { injectUnlock(); injectUserscripts(); });
     contents.on('did-navigate-in-page', injectUnlock);
     contents.on('context-menu', (e, params) => {
       const template = [];
@@ -1512,7 +1530,10 @@ function loadStore() {
       { title: 'YouTube', url: 'https://www.youtube.com' }
     ],
     autofill: { fullName: '', email: '', phone: '', address: '', city: '', state: '', pincode: '' },
-    sessionTabs: []
+    sessionTabs: [],
+    passwords: [],
+    userscripts: [],
+    torrents: []
   };
 }
 function saveStore(st) {
@@ -1741,5 +1762,104 @@ ipcMain.handle('store-get-all-playback', () => {
   return st.playbackPositions || {};
 });
 
-app.whenReady().then(createWindow);
+function applySecureDns(mode, customUrl) {
+  try {
+    const map = {
+      cloudflare: 'https://cloudflare-dns.com/dns-query',
+      google: 'https://dns.google/dns-query',
+      quad9: 'https://dns.quad9.net/dns-query',
+      adguard: 'https://dns.adguard-dns.com/dns-query'
+    };
+    const dohUrl = mode === 'custom' ? String(customUrl || '').trim() : (map[mode] || '');
+    if (dohUrl && /^https:\/\//i.test(dohUrl)) {
+      app.configureHostResolver({ secureDnsMode: 'secure', secureDnsServers: [dohUrl] });
+      return { ok: true, mode, server: dohUrl };
+    } else {
+      app.configureHostResolver({ secureDnsMode: 'off' });
+      return { ok: true, mode: 'default', server: '' };
+    }
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+}
+
+ipcMain.handle('store-save-passwords', (_, list) => {
+  const st = loadStore();
+  st.passwords = Array.isArray(list) ? list : [];
+  saveStore(st);
+  return st.passwords;
+});
+
+ipcMain.handle('store-save-userscripts', (_, list) => {
+  const st = loadStore();
+  st.userscripts = Array.isArray(list) ? list : [];
+  saveStore(st);
+  return st.userscripts;
+});
+
+ipcMain.handle('store-save-torrents', (_, list) => {
+  const st = loadStore();
+  st.torrents = Array.isArray(list) ? list : [];
+  saveStore(st);
+  return st.torrents;
+});
+
+ipcMain.handle('apply-dns-config', (_, cfg) => {
+  const mode = (cfg && cfg.mode) || 'default';
+  const customUrl = (cfg && cfg.customUrl) || '';
+  settings.customDns = mode;
+  settings.customDnsUrl = customUrl;
+  return applySecureDns(mode, customUrl);
+});
+
+ipcMain.handle('export-backup', async (_, curSettings) => {
+  const res = await dialog.showSaveDialog(mainWindow, {
+    title: 'Export Shersha Backup (Save to Drive/Dropbox folder)',
+    defaultPath: `shersha-backup-${new Date().toISOString().slice(0, 10)}.json`,
+    filters: [{ name: 'Shersha Backup JSON', extensions: ['json'] }]
+  });
+  if (res.canceled || !res.filePath) return { ok: false, canceled: true };
+  try {
+    const payload = {
+      app: 'shersha-browser-desktop',
+      exportedAt: new Date().toISOString(),
+      settings: Object.assign({}, settings, curSettings || {}),
+      store: loadStore()
+    };
+    fs.writeFileSync(res.filePath, JSON.stringify(payload, null, 2), 'utf8');
+    return { ok: true, filePath: res.filePath };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+
+ipcMain.handle('import-backup', async () => {
+  const res = await dialog.showOpenDialog(mainWindow, {
+    title: 'Restore Shersha Backup JSON',
+    properties: ['openFile'],
+    filters: [{ name: 'Shersha Backup JSON', extensions: ['json'] }]
+  });
+  if (res.canceled || !res.filePaths || !res.filePaths[0]) return { ok: false, canceled: true };
+  try {
+    const raw = JSON.parse(fs.readFileSync(res.filePaths[0], 'utf8'));
+    if (raw.settings && typeof raw.settings === 'object') {
+      Object.assign(settings, raw.settings);
+      applySecureDns(settings.customDns || 'default', settings.customDnsUrl || '');
+    }
+    if (raw.store && typeof raw.store === 'object') {
+      const merged = Object.assign(loadStore(), raw.store);
+      saveStore(merged);
+    }
+    return { ok: true, settings, store: loadStore(), filePath: res.filePaths[0] };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+
+app.whenReady().then(() => {
+  createWindow();
+  if (settings.customDns && settings.customDns !== 'default') {
+    applySecureDns(settings.customDns, settings.customDnsUrl);
+  }
+});
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

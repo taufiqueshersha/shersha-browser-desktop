@@ -196,6 +196,15 @@
   .bm-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 780px; }
 
   .toast { position: fixed; top: 56px; right: 18px; background: #0F172A; border: 1px solid #10B981; color: #F8FAFC; padding: 10px 16px; border-radius: 10px; font-size: 12px; font-weight: 600; z-index: 90; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+  .player-lock-overlay { position: absolute; inset: 0; z-index: 8; cursor: pointer; display: none; }
+  .player-unlock-btn { position: absolute; top: 14px; right: 14px; z-index: 10; background: rgba(20,24,48,0.88); border: 1.5px solid #EC4899; color: #fff; padding: 7px 14px; border-radius: 999px; font-weight: 700; font-size: 12px; cursor: pointer; display: none; box-shadow: 0 6px 20px rgba(0,0,0,0.45); }
+  .player-controls-bar { transition: opacity 0.2s ease; }
+  .power-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .power-card { background: #141928; border: 1px solid #26314A; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .theme-card { border-radius: 12px; padding: 12px; cursor: pointer; border: 2px solid transparent; transition: transform 0.15s ease; }
+  .theme-card:hover { transform: translateY(-2px); }
+  .theme-card.active { border-color: #fff; }
 </style>
 </head>
 <body>
@@ -235,6 +244,7 @@
     <button class="pill-btn" onclick="openGamesModal()" title="Offline Games Arcade">🎮 Games</button>
     <button class="pill-btn" onclick="openHistoryModal()" title="History &amp; Bookmarks A–Z">📜</button>
     <button class="pill-btn" onclick="openFormToolsModal()" title="Form Tools, Autofill &amp; Exact-KB Compressor">🧰 Tools</button>
+    <button class="pill-btn orange" onclick="openPowerSuiteModal('passwords')" title="Power Suite: Passwords, Userscripts, Translate, Hide Element, DNS, Torrents, Backup &amp; Themes">⚡ Power</button>
     <button class="pill-btn purple" id="btnVault" onclick="openVaultModal()" title="Locked Vault Tab">🔒</button>
     <button class="pill-btn" onclick="toggleReadingMode()" title="Reading Mode">📖</button>
     <button class="pill-btn" onclick="printPage()" title="Print / Save PDF">🖨</button>
@@ -251,8 +261,8 @@
   <div class="content-area" id="contentArea">
     <div class="home-dash" id="homeDash">
       <div class="logo-anim-wrap sm"><div class="logo-glow"></div><div class="logo-ring"></div><img class="logo-anim-img" src="assets/icon.png" alt="Shersha Browser"></div>
-      <h1 id="homeTitle">Shersha Browser Desktop <span id="verPill" class="badge" style="vertical-align:middle">v1.4.2</span></h1>
-      <p id="homeSub" style="color:#FF5500;font-size:12.5px;">1DM Command Center • Form Tools + Exact-KB Compressor • Locked Vault Tabs • MX-Style Player • Auto-Update</p>
+      <h1 id="homeTitle">Shersha Browser Desktop <span id="verPill" class="badge" style="vertical-align:middle">v1.5.0</span></h1>
+      <p id="homeSub" style="color:var(--accent, #FF5500);font-size:12.5px;">Power Suite (Passwords, Userscripts, Translate, DNS, Torrents, Backup, 5 Themes) • Shersha Player • 1DM Turbo • Auto-Update</p>
       <div class="stats-row">
         <div class="stat"><h2 id="stAds">0</h2><p>Ads &amp; Trackers</p></div>
         <div class="stat"><h2 id="stHttps" style="color:#00C853">0</h2><p>HTTPS Upgrades</p></div>
@@ -313,6 +323,9 @@
   let playerZoom = 1;
   let playerLoopA = null;
   let playerLoopB = null;
+  let playerLoopMode = 0; // 0=OFF, 1=ONE, 2=ALL
+  let playerLocked = false;
+  let playerUnlockTimer = null;
 
   const DOM_VIDEO_SCAN_JS = `(function(){
     try {
@@ -1241,36 +1254,44 @@
           ontimeupdate="checkPlayerABLoop();saveCurrentPlayerPos(false)"
           onpause="saveCurrentPlayerPos(true)"
           onended="handlePlayerEnded()"></video>
+        <div class="player-lock-overlay" id="playerLockOverlay" onclick="revealUnlockBtnTemp()"></div>
+        <button class="player-unlock-btn" id="playerUnlockBtn" onclick="unlockPlayerControls(event)">🔓 Unlock</button>
         <div class="player-hud" id="playerZoomHud">100%</div>
         <div class="player-ab-hud" id="playerAbHud">A→B</div>
       </div>
-      <div class="row-gap" style="justify-content:center;margin-bottom:8px;">
-        <button class="pill-btn ${hasPrev?'blue':''}" ${hasPrev?'':'disabled style="opacity:0.45;cursor:not-allowed;"'} onclick="playPrevVideo()">⏮ Prev Video</button>
-        <button class="pill-btn" onclick="restartCurrentVideo()">↺ 0:00 Start Over</button>
-        <button class="pill-btn ${hasNext?'blue':''}" ${hasNext?'':'disabled style="opacity:0.45;cursor:not-allowed;"'} onclick="playNextVideo()">Next Video ⏭</button>
-      </div>
-      <div class="row-gap" style="justify-content:center;">
-        <button class="pill-btn" onclick="adjustPlayerZoom(-0.2)">− Zoom</button>
-        <button class="pill-btn orange" onclick="resetPlayerZoom()">100% Reset</button>
-        <button class="pill-btn" onclick="adjustPlayerZoom(0.2)">+ Zoom</button>
-        <button class="pill-btn blue" onclick="setPlayerA()">Set A</button>
-        <button class="pill-btn blue" onclick="setPlayerB()">Set B</button>
-        <button class="pill-btn" onclick="clearPlayerAB()">Clear A-B</button>
-        <select id="playerSpeed" class="input-dark" style="width:92px;padding:5px;" onchange="setPlayerSpeed(this.value)">
-          <option value="0.5">0.5x</option>
-          <option value="0.75">0.75x</option>
-          <option value="1" selected>1.0x</option>
-          <option value="1.25">1.25x</option>
-          <option value="1.5">1.5x</option>
-          <option value="2">2.0x</option>
-        </select>
-        <button class="pill-btn" onclick="togglePlayerMute()">Mute/Sound</button>
-        <button class="pill-btn" onclick="togglePlayerLoop()">Loop</button>
-        <button class="pill-btn" onclick="togglePlayerPiP()">PiP</button>
+      <div class="player-controls-bar" id="playerControlsWrap">
+        <div class="row-gap" style="justify-content:center;margin-bottom:8px;">
+          <button class="pill-btn ${hasPrev?'blue':''}" ${hasPrev?'':'disabled style="opacity:0.45;cursor:not-allowed;"'} onclick="playPrevVideo()">⏮ Prev Video</button>
+          <button class="pill-btn" onclick="restartCurrentVideo()">↺ 0:00 Start Over</button>
+          <button class="pill-btn ${hasNext?'blue':''}" ${hasNext?'':'disabled style="opacity:0.45;cursor:not-allowed;"'} onclick="playNextVideo()">Next Video ⏭</button>
+          <button class="pill-btn purple" onclick="lockPlayerControls()">🔒 Lock</button>
+        </div>
+        <div class="row-gap" style="justify-content:center;">
+          <button class="pill-btn" onclick="adjustPlayerZoom(-0.2)">− Zoom</button>
+          <button class="pill-btn orange" onclick="resetPlayerZoom()">100% Reset</button>
+          <button class="pill-btn" onclick="adjustPlayerZoom(0.2)">+ Zoom</button>
+          <button class="pill-btn blue" onclick="setPlayerA()">Set A</button>
+          <button class="pill-btn blue" onclick="setPlayerB()">Set B</button>
+          <button class="pill-btn" onclick="clearPlayerAB()">Clear A-B</button>
+          <select id="playerSpeed" class="input-dark" style="width:92px;padding:5px;" onchange="setPlayerSpeed(this.value)">
+            <option value="0.5">0.5x</option>
+            <option value="0.75">0.75x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2.0x</option>
+          </select>
+          <button class="pill-btn" onclick="togglePlayerMute()">Mute/Sound</button>
+          <button class="pill-btn" id="btnPlayerLoop" onclick="togglePlayerLoop()">🔁 Loop</button>
+          <button class="pill-btn" onclick="togglePlayerPiP()">PiP</button>
+        </div>
       </div>
     `, true);
 
     const v = document.getElementById('shershaVideo');
+    if (v) v.loop = (playerLoopMode === 1);
+    syncPlayerLoopBtn();
+    playerLocked = false;
     if (v && saved && saved.time > 2) {
       const applyResume = () => {
         if (v.duration && saved.time < v.duration - 4) {
@@ -1318,11 +1339,17 @@
   }
 
   function handlePlayerEnded() {
-    const v = document.getElementById('shershaVideo');
     saveCurrentPlayerPos(true);
-    if (v && !v.loop && playerIndex >= 0 && playerIndex < playerPlaylist.length - 1) {
+    if (playerLoopMode === 1) return;
+    if (playerIndex >= 0 && playerIndex < playerPlaylist.length - 1) {
       showToast('Playing next video…');
       setTimeout(() => playNextVideo(), 450);
+    } else if (playerLoopMode === 2 && playerPlaylist.length > 0) {
+      saveCurrentPlayerPos(true);
+      playerIndex = 0;
+      const item = playerPlaylist[0];
+      showToast('🔁 Loop All — Restarting playlist');
+      setTimeout(() => openPlayerModal(item.filePath, item.title, true), 450);
     }
   }
 
@@ -1351,7 +1378,65 @@
   function handlePlayerWheel(e) { e.preventDefault(); adjustPlayerZoom(e.deltaY < 0 ? 0.15 : -0.15); }
   function setPlayerSpeed(val) { const v = document.getElementById('shershaVideo'); if (v) v.playbackRate = Number(val) || 1; }
   function togglePlayerMute() { const v = document.getElementById('shershaVideo'); if (v) { v.muted = !v.muted; showToast(v.muted ? 'Muted' : 'Sound ON'); } }
-  function togglePlayerLoop() { const v = document.getElementById('shershaVideo'); if (v) { v.loop = !v.loop; showToast(v.loop ? 'Loop ON' : 'Loop OFF'); } }
+  function syncPlayerLoopBtn() {
+    const btn = document.getElementById('btnPlayerLoop');
+    if (!btn) return;
+    if (playerLoopMode === 1) {
+      btn.textContent = '🔁 Loop One';
+      btn.style.background = '#10B981';
+      btn.style.color = '#fff';
+      btn.style.borderColor = '#10B981';
+    } else if (playerLoopMode === 2) {
+      btn.textContent = '🔁 Loop All';
+      btn.style.background = '#0EA5E9';
+      btn.style.color = '#fff';
+      btn.style.borderColor = '#38BDF8';
+    } else {
+      btn.textContent = '🔁 Loop';
+      btn.style.background = '';
+      btn.style.color = '';
+      btn.style.borderColor = '';
+    }
+  }
+  function togglePlayerLoop() {
+    const v = document.getElementById('shershaVideo');
+    playerLoopMode = (playerLoopMode + 1) % 3;
+    if (v) v.loop = (playerLoopMode === 1);
+    syncPlayerLoopBtn();
+    showToast(playerLoopMode === 1 ? '🔁 Repeat One ON' : (playerLoopMode === 2 ? '🔁 Repeat All ON' : '🔁 Repeat OFF'));
+  }
+  function revealUnlockBtnTemp() {
+    const btn = document.getElementById('playerUnlockBtn');
+    if (!btn || !playerLocked) return;
+    btn.style.display = 'block';
+    if (playerUnlockTimer) clearTimeout(playerUnlockTimer);
+    playerUnlockTimer = setTimeout(() => { if (btn) btn.style.display = 'none'; }, 3000);
+  }
+  function lockPlayerControls() {
+    playerLocked = true;
+    const ov = document.getElementById('playerLockOverlay');
+    const wrap = document.getElementById('playerControlsWrap');
+    const v = document.getElementById('shershaVideo');
+    if (ov) ov.style.display = 'block';
+    if (wrap) { wrap.style.opacity = '0.18'; wrap.style.pointerEvents = 'none'; }
+    if (v) v.controls = false;
+    revealUnlockBtnTemp();
+    showToast('🔒 Controls Locked (tap video to show Unlock)');
+  }
+  function unlockPlayerControls(e) {
+    if (e) e.stopPropagation();
+    playerLocked = false;
+    if (playerUnlockTimer) { clearTimeout(playerUnlockTimer); playerUnlockTimer = null; }
+    const ov = document.getElementById('playerLockOverlay');
+    const btn = document.getElementById('playerUnlockBtn');
+    const wrap = document.getElementById('playerControlsWrap');
+    const v = document.getElementById('shershaVideo');
+    if (ov) ov.style.display = 'none';
+    if (btn) btn.style.display = 'none';
+    if (wrap) { wrap.style.opacity = '1'; wrap.style.pointerEvents = 'auto'; }
+    if (v) v.controls = true;
+    showToast('🔓 Unlocked');
+  }
   function togglePlayerPiP() { const v = document.getElementById('shershaVideo'); if (v && document.pictureInPictureEnabled) { if (document.pictureInPictureElement) document.exitPictureInPicture(); else v.requestPictureInPicture().catch(()=>{}); } }
   function updateAbHud() {
     const h = document.getElementById('playerAbHud');
@@ -1827,10 +1912,344 @@
   }
   function closeModal() {
     if (modalMode === 'player') saveCurrentPlayerPos(true);
+    if (playerUnlockTimer) { clearTimeout(playerUnlockTimer); playerUnlockTimer = null; }
+    playerLocked = false;
     modalMode = '';
     const v = document.getElementById('shershaVideo');
     if (v) { v.pause(); v.src = ''; }
     document.getElementById('modalBg').style.display = 'none';
+  }
+
+  // ===== SHERSHA POWER SUITE (v1.5.0) =====
+  const SHERSHA_THEMES = {
+    sunset:  { name: 'Sunset Orange', bg: '#0F111A', accent: '#FF5500', sub: 'Default Shersha theme' },
+    cyber:   { name: 'Cyber Neon Blue', bg: '#0B1220', accent: '#38BDF8', sub: 'Electric cool blue' },
+    emerald: { name: 'Emerald Matrix', bg: '#0B1714', accent: '#10B981', sub: 'Vibrant green stealth' },
+    royal:   { name: 'Royal Purple', bg: '#130D21', accent: '#A855F7', sub: 'Rich violet accent' },
+    obsidian:{ name: 'Obsidian Stealth', bg: '#0A0B0E', accent: '#94A3B8', sub: 'Minimal dark graphite' }
+  };
+
+  function applyThemePreset(key, save = false) {
+    const t = SHERSHA_THEMES[key] || SHERSHA_THEMES.sunset;
+    document.body.style.background = t.bg;
+    document.documentElement.style.setProperty('--accent', t.accent);
+    const sub = document.getElementById('homeSub');
+    if (sub) sub.style.color = t.accent;
+    appSettings.themePreset = key;
+    appSettings.accentColor = t.accent;
+    if (save) {
+      window.shershaAPI.updateSettings({ themePreset: key, accentColor: t.accent }).catch(()=>{});
+      showToast(`Theme: ${t.name}`);
+      openPowerSuiteModal('themes');
+    }
+  }
+
+  async function openPowerSuiteModal(tabName = 'passwords') {
+    modalMode = 'power';
+    storeCache = await window.shershaAPI.storeGetAll();
+    const tabs = [
+      ['passwords', '🔑 Passwords'],
+      ['userscripts', '📜 Userscripts'],
+      ['translate', '🌐 Translate'],
+      ['hide', '🙈 Hide Element'],
+      ['dns', '🛡 DNS (DoH)'],
+      ['torrents', '🧲 Torrents'],
+      ['backup', '☁ Backup'],
+      ['themes', '🎨 Themes']
+    ];
+    const tabBar = `<div class="power-tabs">${tabs.map(([k, lbl]) =>
+      `<button class="pill-btn ${tabName===k?'orange':''}" onclick="openPowerSuiteModal('${k}')">${lbl}</button>`
+    ).join('')}</div>`;
+
+    let inner = '';
+    if (tabName === 'passwords') {
+      const list = Array.isArray(storeCache.passwords) ? storeCache.passwords : [];
+      inner = `
+        <div class="power-card">
+          <div class="sec-label" style="margin-top:0">Save New Login</div>
+          <div class="row-gap" style="margin-bottom:8px;">
+            <input class="input-dark" id="pwSite" placeholder="Site (e.g. github.com)" style="flex:1;">
+            <input class="input-dark" id="pwUser" placeholder="Username / Email" style="flex:1;">
+          </div>
+          <div class="row-gap">
+            <input class="input-dark" type="password" id="pwPass" placeholder="Password" style="flex:1;">
+            <button class="pill-btn orange" onclick="saveNewPassword()">+ Save</button>
+            <button class="pill-btn blue" onclick="autofillPasswordOnPage()">⚡ Autofill Active Tab</button>
+          </div>
+        </div>
+        <div class="sec-label">Saved Logins (${list.length})</div>
+        ${list.length ? list.map((p, idx) => `
+          <div class="power-card" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div>
+              <div style="font-weight:700;color:#fff;font-size:13px;">${escapeHtml(p.site)}</div>
+              <div style="font-size:12px;color:#94A3B8;">${escapeHtml(p.username)} • <span id="pwMask${idx}">••••••••</span></div>
+            </div>
+            <div class="row-gap">
+              <button class="pill-btn" onclick="const el=document.getElementById('pwMask${idx}');el.textContent=el.textContent==='••••••••'?'${escapeHtml(p.password).replace(/'/g,"\\'")}':'••••••••';">👁</button>
+              <button class="pill-btn" onclick="window.shershaAPI.copyText('${escapeHtml(p.password).replace(/'/g,"\\'")}');showToast('Password copied')">📋</button>
+              <button class="pill-btn blue" onclick="autofillSpecificPassword(${idx})">Fill</button>
+              <button class="pill-btn" style="color:#FF5252" onclick="deleteSavedPassword(${idx})">🗑</button>
+            </div>
+          </div>
+        `).join('') : '<div class="empty-state">No saved logins yet. Add one above for 1-click autofill.</div>'}`;
+    } else if (tabName === 'userscripts') {
+      const list = Array.isArray(storeCache.userscripts) ? storeCache.userscripts : [];
+      inner = `
+        <div class="power-card">
+          <div class="sec-label" style="margin-top:0">Add Custom Userscript</div>
+          <div class="row-gap" style="margin-bottom:8px;">
+            <input class="input-dark" id="usName" placeholder="Script name" style="flex:1;">
+            <input class="input-dark" id="usMatch" placeholder="URL match (e.g. youtube.com or *)" style="flex:1;">
+          </div>
+          <textarea class="input-dark" id="usCode" rows="3" placeholder="JavaScript code to run automatically on matching pages..."></textarea>
+          <div class="row-gap" style="margin-top:8px;">
+            <button class="pill-btn orange" onclick="saveNewUserscript()">+ Add Script</button>
+          </div>
+        </div>
+        <div class="sec-label">Installed Userscripts (${list.length})</div>
+        ${list.length ? list.map((s, idx) => `
+          <div class="power-card" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div>
+              <div style="font-weight:700;color:#fff;font-size:13px;">${escapeHtml(s.name)} <span class="badge">${escapeHtml(s.match)}</span></div>
+              <div style="font-size:11px;color:#94A3B8;max-width:440px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(s.code)}</div>
+            </div>
+            <div class="row-gap">
+              <button class="pill-btn ${s.enabled?'on':''}" onclick="toggleUserscript(${idx})">${s.enabled?'ON':'OFF'}</button>
+              <button class="pill-btn blue" onclick="runUserscriptNow(${idx})">▶ Run</button>
+              <button class="pill-btn" style="color:#FF5252" onclick="deleteUserscript(${idx})">🗑</button>
+            </div>
+          </div>
+        `).join('') : '<div class="empty-state">No userscripts added yet. Scripts auto-run on page load!</div>'}`;
+    } else if (tabName === 'translate') {
+      const langs = [['hi','🇮🇳 Hindi'],['en','🇬🇧 English'],['ur','اردو Urdu'],['bn','🇧🇩 Bengali'],['ar','🇸🇦 Arabic'],['ta','🇮🇳 Tamil'],['es','🇪🇸 Spanish'],['fr','🇫🇷 French']];
+      inner = `
+        <div class="power-card">
+          <div class="modal-sub">Translate the current webpage instantly via Google Translate:</div>
+          <div class="row-gap" style="flex-wrap:wrap;margin-top:8px;">
+            ${langs.map(([code, lbl]) => `<button class="pill-btn blue" onclick="translateActiveTab('${code}')">${lbl}</button>`).join('')}
+          </div>
+        </div>`;
+    } else if (tabName === 'hide') {
+      inner = `
+        <div class="power-card">
+          <div class="modal-sub">Click <b>Start Picker</b>, then click any annoying popup, banner, or floating box on the active webpage to hide it.</div>
+          <div class="row-gap" style="margin-top:10px;">
+            <button class="pill-btn orange" onclick="startHideElementPicker()">🎯 Start Hide Element Picker</button>
+            <button class="pill-btn" onclick="resetHiddenElements()">↺ Reset Hidden Elements</button>
+          </div>
+        </div>`;
+    } else if (tabName === 'dns') {
+      const cur = appSettings.customDns || 'default';
+      const opts = [
+        ['default', 'System Default DNS', 'Uses OS / ISP DNS'],
+        ['cloudflare', 'Cloudflare DoH (1.1.1.1)', 'Fast privacy-first DNS'],
+        ['google', 'Google DoH (8.8.8.8)', 'Reliable global DoH'],
+        ['quad9', 'Quad9 DoH (9.9.9.9)', 'Malware-blocking security DNS'],
+        ['adguard', 'AdGuard DoH', 'Blocks ads & trackers at DNS level']
+      ];
+      inner = `
+        <div class="power-card">
+          ${opts.map(([k, title, desc]) => `
+            <div class="dl-item" style="display:flex;justify-content:space-between;align-items:center;">
+              <div><div style="font-weight:700;color:#fff;font-size:13px;">${title}</div><div style="font-size:11px;color:#94A3B8;">${desc}</div></div>
+              <button class="pill-btn ${cur===k?'on':''}" onclick="selectDnsPreset('${k}')">${cur===k?'Active':'Select'}</button>
+            </div>
+          `).join('')}
+          <div class="row-gap" style="margin-top:10px;">
+            <input class="input-dark" id="customDohInput" placeholder="Custom DoH URL (https://.../dns-query)" value="${escapeHtml(appSettings.customDnsUrl||'')}" style="flex:1;">
+            <button class="pill-btn blue" onclick="selectDnsPreset('custom')">Apply Custom</button>
+          </div>
+        </div>`;
+    } else if (tabName === 'torrents') {
+      const list = Array.isArray(storeCache.torrents) ? storeCache.torrents : [];
+      inner = `
+        <div class="power-card">
+          <div class="sec-label" style="margin-top:0">Add Magnet Link or .torrent URL</div>
+          <div class="row-gap">
+            <input class="input-dark" id="torrentUrlInput" placeholder="magnet:?xt=urn:btih:... or https://.../file.torrent" style="flex:1;">
+            <button class="pill-btn orange" onclick="addTorrentItem()">+ Queue</button>
+          </div>
+        </div>
+        <div class="sec-label">Torrent Queue (${list.length})</div>
+        ${list.length ? list.map((t, idx) => `
+          <div class="power-card" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div style="max-width:440px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#E2E8F0;">🧲 ${escapeHtml(t.url)}</div>
+            <div class="row-gap">
+              <button class="pill-btn blue" onclick="window.shershaAPI.openExternal('${escapeHtml(t.url).replace(/'/g,"\\'")}')">Open Client</button>
+              <button class="pill-btn" onclick="window.shershaAPI.copyText('${escapeHtml(t.url).replace(/'/g,"\\'")}');showToast('Copied')">📋</button>
+              <button class="pill-btn" style="color:#FF5252" onclick="deleteTorrentItem(${idx})">🗑</button>
+            </div>
+          </div>
+        `).join('') : '<div class="empty-state">No magnets or .torrent links queued yet.</div>'}`;
+    } else if (tabName === 'backup') {
+      inner = `
+        <div class="power-card">
+          <div class="modal-sub">Export all your <b>Bookmarks, History, Passwords, Userscripts, Autofill, Settings, Torrents &amp; Video Resume Positions</b> as a JSON file (save directly into Google Drive, Dropbox, or OneDrive folder).</div>
+          <div class="row-gap" style="margin-top:12px;">
+            <button class="pill-btn orange" onclick="exportShershaBackup()">⬇ Export Backup JSON</button>
+            <button class="pill-btn blue" onclick="importShershaBackup()">⬆ Restore Backup JSON</button>
+          </div>
+        </div>`;
+    } else if (tabName === 'themes') {
+      const cur = appSettings.themePreset || 'sunset';
+      inner = `
+        <div class="theme-grid">
+          ${Object.entries(SHERSHA_THEMES).map(([k, t]) => `
+            <div class="theme-card ${cur===k?'active':''}" style="background:${t.bg};border-color:${cur===k?t.accent:'#26314A'};" onclick="applyThemePreset('${k}', true)">
+              <div style="width:28px;height:28px;border-radius:50%;background:${t.accent};margin-bottom:8px;"></div>
+              <div style="font-weight:700;color:#fff;font-size:13px;">${t.name}</div>
+              <div style="font-size:11px;color:#94A3B8;margin-top:2px;">${t.sub}</div>
+            </div>
+          `).join('')}
+        </div>`;
+    }
+
+    openModal(`
+      <div class="modal-header"><h3>⚡ Shersha Power Suite</h3><button class="close-x" onclick="closeModal()">✕</button></div>
+      ${tabBar}
+      ${inner}
+    `, true);
+  }
+
+  async function saveNewPassword() {
+    const site = (document.getElementById('pwSite')?.value || '').trim();
+    const username = (document.getElementById('pwUser')?.value || '').trim();
+    const password = (document.getElementById('pwPass')?.value || '');
+    if (!site || !password) return showToast('Enter site and password');
+    const list = Array.isArray(storeCache.passwords) ? [...storeCache.passwords] : [];
+    list.unshift({ id: Date.now(), site, username, password, updatedAt: Date.now() });
+    storeCache.passwords = await window.shershaAPI.storeSavePasswords(list);
+    showToast('Login saved!');
+    openPowerSuiteModal('passwords');
+  }
+  async function deleteSavedPassword(idx) {
+    const list = Array.isArray(storeCache.passwords) ? [...storeCache.passwords] : [];
+    list.splice(idx, 1);
+    storeCache.passwords = await window.shershaAPI.storeSavePasswords(list);
+    openPowerSuiteModal('passwords');
+  }
+  function injectLoginIntoWebview(u, p) {
+    const wv = activeWv();
+    if (!wv) return showToast('Open a website tab first');
+    const ju = JSON.stringify(String(u || ''));
+    const jp = JSON.stringify(String(p || ''));
+    wv.executeJavaScript(`(()=>{const u=${ju},p=${jp};let c=0;const pw=document.querySelector('input[type="password"]');if(pw){pw.value=p;pw.dispatchEvent(new Event('input',{bubbles:true}));pw.dispatchEvent(new Event('change',{bubbles:true}));c++;}if(u){const ui=document.querySelector('input[type="email"],input[name*="user" i],input[name*="email" i],input[name*="login" i],input[type="text"]');if(ui){ui.value=u;ui.dispatchEvent(new Event('input',{bubbles:true}));ui.dispatchEvent(new Event('change',{bubbles:true}));c++;}}return c;})()`).then(c => showToast(c ? `Autofilled ${c} login field(s)` : 'No login fields found')).catch(()=>showToast('Open a webpage first'));
+  }
+  function autofillSpecificPassword(idx) {
+    const item = (storeCache.passwords || [])[idx];
+    if (!item) return;
+    closeModal();
+    injectLoginIntoWebview(item.username, item.password);
+  }
+  function autofillPasswordOnPage() {
+    const t = activeTab();
+    const curUrl = ((t && t.url) || '').toLowerCase();
+    const list = storeCache.passwords || [];
+    const match = list.find(x => curUrl.includes(String(x.site || '').toLowerCase())) || list[0];
+    if (!match) return showToast('No matching saved login found');
+    closeModal();
+    injectLoginIntoWebview(match.username, match.password);
+  }
+
+  async function saveNewUserscript() {
+    const name = (document.getElementById('usName')?.value || '').trim();
+    const match = (document.getElementById('usMatch')?.value || '*').trim();
+    const code = (document.getElementById('usCode')?.value || '').trim();
+    if (!name || !code) return showToast('Enter script name and code');
+    const list = Array.isArray(storeCache.userscripts) ? [...storeCache.userscripts] : [];
+    list.unshift({ id: Date.now(), name, match, code, enabled: true });
+    storeCache.userscripts = await window.shershaAPI.storeSaveUserscripts(list);
+    showToast('Userscript saved!');
+    openPowerSuiteModal('userscripts');
+  }
+  async function toggleUserscript(idx) {
+    const list = Array.isArray(storeCache.userscripts) ? [...storeCache.userscripts] : [];
+    if (!list[idx]) return;
+    list[idx].enabled = !list[idx].enabled;
+    storeCache.userscripts = await window.shershaAPI.storeSaveUserscripts(list);
+    openPowerSuiteModal('userscripts');
+  }
+  async function deleteUserscript(idx) {
+    const list = Array.isArray(storeCache.userscripts) ? [...storeCache.userscripts] : [];
+    list.splice(idx, 1);
+    storeCache.userscripts = await window.shershaAPI.storeSaveUserscripts(list);
+    openPowerSuiteModal('userscripts');
+  }
+  function runUserscriptNow(idx) {
+    const s = (storeCache.userscripts || [])[idx];
+    const wv = activeWv();
+    if (!s || !wv) return showToast('Open a webpage first');
+    wv.executeJavaScript(s.code).then(()=>showToast(`Ran: ${s.name}`)).catch(()=>showToast('Script error'));
+  }
+
+  function translateActiveTab(lang) {
+    const t = activeTab();
+    if (!t || !t.url || !/^https?:\/\//i.test(t.url)) return showToast('Open a webpage first');
+    closeModal();
+    navigate(`https://translate.google.com/translate?sl=auto&tl=${encodeURIComponent(lang)}&u=${encodeURIComponent(t.url)}`);
+  }
+
+  function startHideElementPicker() {
+    const wv = activeWv();
+    if (!wv) return showToast('Open a webpage first');
+    closeModal();
+    wv.executeJavaScript(`(()=>{if(window.__shershaHidePicker)return;window.__shershaHidePicker=true;let last=null;const mv=e=>{if(last)last.style.outline=last.dataset.__so||'';last=e.target;if(last&&last!==document.body&&last!==document.documentElement){last.dataset.__so=last.style.outline||'';last.style.outline='3px dashed #FF2E43';}};const cl=e=>{e.preventDefault();e.stopPropagation();if(e.target&&e.target!==document.body&&e.target!==document.documentElement){e.target.style.setProperty('display','none','important');e.target.classList.add('__shersha_hidden_el');}document.removeEventListener('mousemove',mv,true);document.removeEventListener('click',cl,true);window.__shershaHidePicker=false;};document.addEventListener('mousemove',mv,true);document.addEventListener('click',cl,true);})()`).catch(()=>{});
+    showToast('Click any element on the page to hide it');
+  }
+  function resetHiddenElements() {
+    const wv = activeWv();
+    if (!wv) return showToast('Open a webpage first');
+    wv.executeJavaScript(`(()=>{document.querySelectorAll('.__shersha_hidden_el').forEach(el=>{el.style.removeProperty('display');el.classList.remove('__shersha_hidden_el');});})()`).catch(()=>{});
+    showToast('Hidden elements restored');
+  }
+
+  async function selectDnsPreset(mode) {
+    const customUrl = mode === 'custom' ? (document.getElementById('customDohInput')?.value || '').trim() : '';
+    if (mode === 'custom' && !/^https:\/\//i.test(customUrl)) return showToast('Enter a valid https:// DoH URL');
+    const res = await window.shershaAPI.applyDnsConfig({ mode, customUrl });
+    if (res && res.ok) {
+      appSettings.customDns = mode;
+      appSettings.customDnsUrl = customUrl;
+      showToast(`DNS updated: ${mode}`);
+      openPowerSuiteModal('dns');
+    } else {
+      showToast('DNS error: ' + ((res && res.error) || 'failed'));
+    }
+  }
+
+  async function addTorrentItem() {
+    const url = (document.getElementById('torrentUrlInput')?.value || '').trim();
+    if (!url || (!url.startsWith('magnet:') && !/^https?:\/\//i.test(url))) return showToast('Enter a magnet: or .torrent URL');
+    const list = Array.isArray(storeCache.torrents) ? [...storeCache.torrents] : [];
+    list.unshift({ id: Date.now(), url, addedAt: Date.now() });
+    storeCache.torrents = await window.shershaAPI.storeSaveTorrents(list);
+    showToast('Torrent queued!');
+    openPowerSuiteModal('torrents');
+  }
+  async function deleteTorrentItem(idx) {
+    const list = Array.isArray(storeCache.torrents) ? [...storeCache.torrents] : [];
+    list.splice(idx, 1);
+    storeCache.torrents = await window.shershaAPI.storeSaveTorrents(list);
+    openPowerSuiteModal('torrents');
+  }
+
+  async function exportShershaBackup() {
+    const res = await window.shershaAPI.exportBackup(appSettings);
+    if (res && res.ok) showToast('Backup saved! Upload to Google Drive/Dropbox.');
+    else if (!res || !res.canceled) showToast('Backup failed: ' + ((res && res.error) || 'error'));
+  }
+  async function importShershaBackup() {
+    const res = await window.shershaAPI.importBackup();
+    if (res && res.ok) {
+      if (res.settings) appSettings = Object.assign(appSettings, res.settings);
+      if (res.store) storeCache = res.store;
+      applyThemePreset(appSettings.themePreset || 'sunset', false);
+      renderHomeBookmarks();
+      showToast('Backup restored successfully!');
+      openPowerSuiteModal('backup');
+    } else if (!res || !res.canceled) {
+      showToast('Restore failed: ' + ((res && res.error) || 'invalid file'));
+    }
   }
 
   window.shershaAPI.getAppVersion().then(v => {
@@ -1840,7 +2259,7 @@
       if (vp) vp.textContent = 'v' + v;
     }
   }).catch(()=>{});
-  window.shershaAPI.getSettings().then(s => { if (s) appSettings = Object.assign(appSettings, s); }).catch(()=>{});
+  window.shershaAPI.getSettings().then(s => { if (s) { appSettings = Object.assign(appSettings, s); applyThemePreset(appSettings.themePreset || 'sunset', false); } }).catch(()=>{});
   window.shershaAPI.listDownloads().then(l => { if (Array.isArray(l)) currentDownloads = l; }).catch(()=>{});
 
   window.shershaAPI.onStats(s => {

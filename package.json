@@ -1,7 +1,7 @@
 {
   "name": "shersha-browser-desktop",
-  "version": "1.4.2",
-  "description": "Shersha Browser Suite Desktop - 16x/24x Ultra-Turbo Downloader, Multi-Login Tabs, Auto-Capture Form Fill, Shersha Share LAN, Shersha Player, Offline Games, History, Bookmarks, Privacy Policy & In-App Auto-Update",
+  "version": "1.5.0",
+  "description": "Shersha Browser Suite Desktop - Power Suite (Passwords, Userscripts, Translate, Hide Element, Custom DNS DoH, Torrents, Cloud Backup, 5 Themes), 16x/24x Ultra-Turbo Downloader, Multi-Login Tabs, Auto-Capture Form Fill, Shersha Share LAN, Shersha Player (Loop All + Lock Auto-Hide), Offline Games & In-App Auto-Update",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
