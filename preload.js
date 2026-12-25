@@ -59,6 +59,12 @@ contextBridge.exposeInMainWorld('shershaAPI', {
   applyDnsConfig: (cfg) => ipcRenderer.invoke('apply-dns-config', cfg),
   exportBackup: (currentSettings) => ipcRenderer.invoke('export-backup', currentSettings),
   importBackup: () => ipcRenderer.invoke('import-backup'),
+  // Screenshot & Screen Recorder (v1.5.3)
+  captureScreenshot: (payload) => ipcRenderer.invoke('capture-screenshot', payload),
+  saveScreenshotData: (dataUrl) => ipcRenderer.invoke('save-screenshot-data', dataUrl),
+  copyScreenshotData: (dataUrl) => ipcRenderer.invoke('copy-screenshot-data', dataUrl),
+  getCaptureSources: () => ipcRenderer.invoke('get-capture-sources'),
+  saveRecordingBuffer: (payload) => ipcRenderer.invoke('save-recording-buffer', payload),
   // Setup Partition Hooks for Multi-Login Tabs
   ensurePartition: (part) => ipcRenderer.invoke('ensure-partition', part),
   // Events

@@ -238,6 +238,20 @@
   @keyframes shershaPulseGlow { 0%,100% { transform: scale(1); opacity: 0.55; } 50% { transform: scale(1.18); opacity: 0.9; } }
   .quick-grid .pill-btn { transition: transform 0.16s ease, box-shadow 0.16s ease; }
   .quick-grid .pill-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.35); }
+  /* Zoom, Screenshot & Screen Recorder UI (v1.5.3) */
+  .zoom-group { display: inline-flex; align-items: center; background: #161B2A; border: 1px solid #2B3550; border-radius: 999px; overflow: hidden; flex-shrink: 0; }
+  .zoom-btn { background: transparent; border: none; color: #E2E8F0; padding: 5px 8px; cursor: pointer; font-size: 13px; font-weight: 700; transition: background 0.15s; }
+  .zoom-btn:hover { background: #26314A; color: #fff; }
+  .zoom-val { font-size: 11px; font-weight: 700; color: #38BDF8; padding: 0 5px; min-width: 40px; text-align: center; cursor: pointer; user-select: none; }
+  .pill-btn.rec-live { background: linear-gradient(135deg, #EF4444, #B91C1C); color: #fff; border-color: #FCA5A5; animation: shershaRecPulse 1.2s ease-in-out infinite; }
+  @keyframes shershaRecPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.65); } 50% { box-shadow: 0 0 0 7px rgba(239,68,68,0); } }
+  .shot-preview { width: 100%; max-height: 56vh; object-fit: contain; border-radius: 10px; border: 1px solid #2E3A58; background: #090C14; margin: 10px 0; }
+  .src-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; margin: 10px 0; max-height: 280px; overflow-y: auto; }
+  .src-card { background: #131826; border: 2px solid #26314A; border-radius: 10px; padding: 6px; cursor: pointer; text-align: center; transition: border-color 0.15s, transform 0.15s; }
+  .src-card:hover { transform: translateY(-2px); border-color: #64748B; }
+  .src-card.active { border-color: #38BDF8; background: #17233B; }
+  .src-card img { width: 100%; height: 92px; object-fit: cover; border-radius: 6px; background: #0A0D14; }
+  .src-name { font-size: 11px; color: #E2E8F0; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
@@ -281,6 +295,13 @@
     <button class="pill-btn orange" onclick="openPowerSuiteModal('passwords')" title="Power Suite: Passwords, Userscripts, Translate, Hide Element, DNS, Torrents, Backup &amp; Themes">⚡ Power</button>
     <button class="pill-btn" id="btnNightMode" onclick="openNightCaptchaModal()" title="Night Mode &amp; Blue-Light Filter">🌙 Night</button>
     <button class="pill-btn blue" id="btnCaptchaHelper" onclick="runCaptchaHelperOnTab()" title="Smart Form Captcha Helper (Focus &amp; Simple Text Math)">🧩 Captcha</button>
+    <div class="zoom-group" title="Page Zoom (Ctrl +/-/0)">
+      <button class="zoom-btn" onclick="changePageZoom(-0.1)" title="Zoom Out (Ctrl -)">−</button>
+      <span class="zoom-val" id="zoomValLabel" onclick="resetPageZoom()" title="Click to Reset 100%">100%</span>
+      <button class="zoom-btn" onclick="changePageZoom(0.1)" title="Zoom In (Ctrl +)">+</button>
+    </div>
+    <button class="pill-btn" onclick="takeQuickScreenshot()" title="Take Screenshot">📸 Shot</button>
+    <button class="pill-btn" id="btnScreenRec" onclick="openScreenRecorderModal()" title="Screen Recorder">⏺ Rec</button>
     <button class="pill-btn purple" id="btnVault" onclick="openVaultModal()" title="Locked Vault Tab">🔒</button>
     <button class="pill-btn" onclick="toggleReadingMode()" title="Reading Mode">📖</button>
     <button class="pill-btn" onclick="printPage()" title="Print / Save PDF">🖨</button>
@@ -297,7 +318,7 @@
   <div class="content-area" id="contentArea">
     <div class="home-dash" id="homeDash">
       <div class="logo-anim-wrap sm"><div class="logo-glow"></div><div class="logo-ring"></div><img class="logo-anim-img" src="assets/icon.png" alt="Shersha Browser"></div>
-      <h1 id="homeTitle">Shersha Browser Desktop <span id="verPill" class="badge" style="vertical-align:middle">v1.5.2</span></h1>
+      <h1 id="homeTitle">Shersha Browser Desktop <span id="verPill" class="badge" style="vertical-align:middle">v1.5.3</span></h1>
       <p id="homeSub"><span class="home-rotator" id="homeRotator">Ultra-Fast 16x/24x Download Engine • Zero Mid-Stream Drops</span></p>
       <div class="stats-row">
         <div class="stat"><h2 id="stAds">0</h2><p>Ads &amp; Trackers</p></div>
@@ -2461,6 +2482,237 @@
       else if (res.status === 'manual_challenge') showToast('🔒 Security verification detected — please complete manually');
       else showToast('No captcha field detected on this page');
     }).catch(() => showToast('Open a loaded webpage first'));
+  }
+
+  // ===== PAGE ZOOM, SCREENSHOT & SCREEN RECORDER (v1.5.3) =====
+  let activeScreenshotUrl = '';
+  let recMediaRecorder = null;
+  let recStream = null;
+  let recChunks = [];
+  let recTimerHandle = null;
+  let recSeconds = 0;
+  let recPaused = false;
+  let selectedRecSourceId = '';
+  let recSourcesCache = [];
+
+  function syncZoomLabelForTab(t) {
+    const lbl = document.getElementById('zoomValLabel');
+    if (!lbl) return;
+    const z = (t && typeof t.zoomFactor === 'number') ? t.zoomFactor : 1.0;
+    lbl.textContent = Math.round(z * 100) + '%';
+  }
+  function setTabZoom(val) {
+    const t = activeTab();
+    const clamped = Math.min(3.0, Math.max(0.25, Math.round(val * 100) / 100));
+    if (t) {
+      t.zoomFactor = clamped;
+      if (t.wv) { try { t.wv.setZoomFactor(clamped); } catch (_) {} }
+      syncZoomLabelForTab(t);
+      showToast(`Zoom: ${Math.round(clamped * 100)}%`);
+    } else {
+      const lbl = document.getElementById('zoomValLabel');
+      if (lbl) lbl.textContent = Math.round(clamped * 100) + '%';
+    }
+  }
+  function changePageZoom(delta) {
+    const t = activeTab();
+    const cur = (t && typeof t.zoomFactor === 'number') ? t.zoomFactor : 1.0;
+    setTabZoom(cur + delta);
+  }
+  function resetPageZoom() { setTabZoom(1.0); }
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
+      if (e.key === '=' || e.key === '+') { e.preventDefault(); changePageZoom(0.1); }
+      else if (e.key === '-' || e.key === '_') { e.preventDefault(); changePageZoom(-0.1); }
+      else if (e.key === '0') { e.preventDefault(); resetPageZoom(); }
+    }
+  });
+
+  async function takeQuickScreenshot(mode = 'page') {
+    const t = activeTab();
+    const usePage = mode === 'page' && t && t.wv && t.url && /^https?:/i.test(t.url);
+    const res = await window.shershaAPI.captureScreenshot({
+      mode: usePage ? 'page' : 'window',
+      wcId: usePage ? t.wcId : null
+    });
+    if (!res || !res.ok || !res.dataUrl) {
+      return showToast('Screenshot failed: ' + ((res && res.error) || 'error'));
+    }
+    activeScreenshotUrl = res.dataUrl;
+    modalMode = 'screenshot';
+    openModal(`
+      <div class="modal-header">
+        <h3>📸 Screenshot Preview <span style="font-size:12px;color:#94A3B8;font-weight:600;">${res.width}×${res.height} px</span></h3>
+        <button class="close-x" onclick="closeModal()">✕</button>
+      </div>
+      <img class="shot-preview" src="${activeScreenshotUrl}" alt="Screenshot Preview">
+      <div class="row-gap" style="justify-content:flex-end;flex-wrap:wrap;">
+        <button class="pill-btn" onclick="takeQuickScreenshot('window')">🖥 Full Window</button>
+        <button class="pill-btn" onclick="takeQuickScreenshot('page')">↻ Retake Page</button>
+        <button class="pill-btn blue" onclick="copyCurrentScreenshot()">📋 Copy Image</button>
+        <button class="pill-btn orange" onclick="saveCurrentScreenshot()">⬇ Save PNG</button>
+      </div>
+    `, true);
+  }
+  async function copyCurrentScreenshot() {
+    if (!activeScreenshotUrl) return;
+    const r = await window.shershaAPI.copyScreenshotData(activeScreenshotUrl);
+    showToast(r && r.ok ? '📋 Screenshot copied to clipboard!' : 'Copy failed');
+  }
+  async function saveCurrentScreenshot() {
+    if (!activeScreenshotUrl) return;
+    const r = await window.shershaAPI.saveScreenshotData(activeScreenshotUrl);
+    if (r && r.ok) showToast('✅ Screenshot saved!');
+    else if (!r || !r.canceled) showToast('Save failed: ' + ((r && r.error) || 'error'));
+  }
+
+  function formatRecTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+  function updateRecBadge() {
+    const btn = document.getElementById('btnScreenRec');
+    if (!btn) return;
+    if (recMediaRecorder && recMediaRecorder.state !== 'inactive') {
+      btn.classList.add('rec-live');
+      btn.textContent = (recPaused ? '⏸ ' : '● ') + formatRecTime(recSeconds);
+    } else {
+      btn.classList.remove('rec-live');
+      btn.textContent = '⏺ Rec';
+    }
+  }
+  async function openScreenRecorderModal() {
+    modalMode = 'recorder';
+    if (recMediaRecorder && recMediaRecorder.state !== 'inactive') {
+      openModal(`
+        <div class="modal-header"><h3>🔴 Recording in Progress</h3><button class="close-x" onclick="closeModal()">✕</button></div>
+        <div class="nm-card" style="text-align:center;">
+          <div style="font-size:28px;font-weight:800;color:#EF4444;margin:8px 0;">${recPaused?'PAUSED • ':''}${formatRecTime(recSeconds)}</div>
+          <div class="modal-sub">Keep working or close this popup — recording continues in background.</div>
+          <div class="row-gap" style="justify-content:center;margin-top:14px;">
+            <button class="pill-btn blue" onclick="togglePauseRecording()">${recPaused?'▶ Resume':'⏸ Pause'}</button>
+            <button class="pill-btn" style="background:#DC2626;color:#fff;border-color:#F87171;" onclick="stopScreenRecording()">⏹ Stop &amp; Save WebM</button>
+          </div>
+        </div>
+      `, true);
+      return;
+    }
+    const res = await window.shershaAPI.getCaptureSources();
+    recSourcesCache = (res && res.sources) ? res.sources : [];
+    if (!selectedRecSourceId && recSourcesCache.length) {
+      const sh = recSourcesCache.find(x => x.name.toLowerCase().includes('shersha')) || recSourcesCache[0];
+      selectedRecSourceId = sh.id;
+    }
+    openModal(`
+      <div class="modal-header"><h3>⏺ Shersha Screen Recorder</h3><button class="close-x" onclick="closeModal()">✕</button></div>
+      <div class="modal-sub">Select a Screen or Window to record as smooth HD WebM video:</div>
+      <div class="src-grid" id="recSrcGrid">
+        ${recSourcesCache.length ? recSourcesCache.map(s => `
+          <div class="src-card ${s.id===selectedRecSourceId?'active':''}" onclick="selectRecSource('${escapeHtml(s.id)}', this)">
+            ${s.thumb ? `<img src="${s.thumb}" alt="">` : `<div style="height:92px;display:flex;align-items:center;justify-content:center;color:#64748B;">${s.isScreen?'🖥':'🪟'}</div>`}
+            <div class="src-name">${escapeHtml(s.name)}</div>
+          </div>
+        `).join('') : '<div class="empty-state">No screens or windows found.</div>'}
+      </div>
+      <div class="dl-item" style="margin-top:8px;">
+        <div class="dl-row">
+          <span style="font-size:12.5px;color:#E2E8F0;">Include Microphone Audio</span>
+          <input type="checkbox" id="recMicCheck">
+        </div>
+      </div>
+      <div class="row-gap" style="justify-content:flex-end;margin-top:12px;">
+        <button class="pill-btn" onclick="openScreenRecorderModal()">↻ Refresh Sources</button>
+        <button class="pill-btn orange" style="padding:8px 18px;font-weight:700;" onclick="startScreenRecording()">● Start Recording</button>
+      </div>
+    `, true);
+  }
+  function selectRecSource(id, el) {
+    selectedRecSourceId = id;
+    document.querySelectorAll('#recSrcGrid .src-card').forEach(c => c.classList.remove('active'));
+    if (el) el.classList.add('active');
+  }
+  async function startScreenRecording() {
+    if (!selectedRecSourceId) return showToast('Select a screen or window first');
+    const useMic = !!document.getElementById('recMicCheck')?.checked;
+    try {
+      const videoStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          mandatory: {
+            chromeMediaSource: 'desktop',
+            chromeMediaSourceId: selectedRecSourceId,
+            maxWidth: 1920,
+            maxHeight: 1080,
+            maxFrameRate: 30
+          }
+        }
+      });
+      const tracks = [...videoStream.getVideoTracks()];
+      if (useMic) {
+        try {
+          const micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          tracks.push(...micStream.getAudioTracks());
+        } catch (_) {
+          showToast('Mic unavailable — recording video only');
+        }
+      }
+      recStream = new MediaStream(tracks);
+      recChunks = [];
+      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+        ? 'video/webm;codecs=vp9,opus'
+        : (MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm');
+      recMediaRecorder = new MediaRecorder(recStream, { mimeType: mime });
+      recMediaRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) recChunks.push(ev.data); };
+      recMediaRecorder.onstop = async () => {
+        if (recTimerHandle) { clearInterval(recTimerHandle); recTimerHandle = null; }
+        if (recStream) { recStream.getTracks().forEach(tr => tr.stop()); recStream = null; }
+        const blob = new Blob(recChunks, { type: 'video/webm' });
+        recChunks = [];
+        recMediaRecorder = null;
+        recPaused = false;
+        recSeconds = 0;
+        updateRecBadge();
+        const ab = await blob.arrayBuffer();
+        const r = await window.shershaAPI.saveRecordingBuffer({ data: new Uint8Array(ab) });
+        if (r && r.ok) showToast('✅ Recording saved as WebM!');
+        else if (!r || !r.canceled) showToast('Save failed: ' + ((r && r.error) || 'error'));
+      };
+      recMediaRecorder.start(1000);
+      recSeconds = 0;
+      recPaused = false;
+      updateRecBadge();
+      recTimerHandle = setInterval(() => {
+        if (!recPaused) {
+          recSeconds++;
+          updateRecBadge();
+        }
+      }, 1000);
+      closeModal();
+      showToast('🔴 Recording started! Click REC badge to stop & save.');
+    } catch (e) {
+      showToast('Recording error: ' + (e.message || 'permission denied'));
+    }
+  }
+  function togglePauseRecording() {
+    if (!recMediaRecorder) return;
+    if (recMediaRecorder.state === 'recording') {
+      recMediaRecorder.pause();
+      recPaused = true;
+    } else if (recMediaRecorder.state === 'paused') {
+      recMediaRecorder.resume();
+      recPaused = false;
+    }
+    updateRecBadge();
+    openScreenRecorderModal();
+  }
+  function stopScreenRecording() {
+    if (recMediaRecorder && recMediaRecorder.state !== 'inactive') {
+      recMediaRecorder.stop();
+      closeModal();
+      showToast('Saving recording…');
+    }
   }
 
   window.shershaAPI.getSettings().then(s => { if (s) { appSettings = Object.assign(appSettings, s); applyThemePreset(appSettings.themePreset || 'sunset', false); applyNightModeVisuals(); } }).catch(()=>{});

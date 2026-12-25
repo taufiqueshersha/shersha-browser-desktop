@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, session, dialog, Menu, shell, Tray, clipboard, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, ipcMain, session, dialog, Menu, shell, Tray, clipboard, powerSaveBlocker, desktopCapturer, nativeImage, webContents } = require('electron');
 
 // Stability switches: prevent mid-video YouTube stalls, QUIC drops on Jio/Airtel & background throttling
 try {
@@ -1887,6 +1887,98 @@ ipcMain.handle('import-backup', async () => {
       saveStore(merged);
     }
     return { ok: true, settings, store: loadStore(), filePath: res.filePaths[0] };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+
+// ===== SCREENSHOT & SCREEN RECORDER IPC (v1.5.3) =====
+function stampFileName(prefix, ext) {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${prefix}-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.${ext}`;
+}
+
+ipcMain.handle('capture-screenshot', async (_, payload) => {
+  try {
+    const mode = (payload && payload.mode) || 'page';
+    const wcId = payload && payload.wcId;
+    let img = null;
+    if (mode === 'page' && wcId) {
+      const wc = webContents.fromId(Number(wcId));
+      if (wc && !wc.isDestroyed()) img = await wc.capturePage();
+    }
+    if (!img && mainWindow && !mainWindow.isDestroyed()) {
+      img = await mainWindow.capturePage();
+    }
+    if (!img || img.isEmpty()) return { ok: false, error: 'Nothing to capture' };
+    const size = img.getSize();
+    return { ok: true, dataUrl: img.toDataURL(), width: size.width, height: size.height };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+
+ipcMain.handle('save-screenshot-data', async (_, dataUrl) => {
+  if (!dataUrl || !dataUrl.startsWith('data:image/png;base64,')) return { ok: false, error: 'Invalid image data' };
+  const res = await dialog.showSaveDialog(mainWindow, {
+    title: 'Save Screenshot',
+    defaultPath: path.join(app.getPath('pictures'), stampFileName('Shersha-Screenshot', 'png')),
+    filters: [{ name: 'PNG Image', extensions: ['png'] }]
+  });
+  if (res.canceled || !res.filePath) return { ok: false, canceled: true };
+  try {
+    const b64 = dataUrl.replace(/^data:image\/png;base64,/, '');
+    fs.writeFileSync(res.filePath, Buffer.from(b64, 'base64'));
+    return { ok: true, filePath: res.filePath };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+
+ipcMain.handle('copy-screenshot-data', (_, dataUrl) => {
+  try {
+    const img = nativeImage.createFromDataURL(String(dataUrl || ''));
+    if (img.isEmpty()) return { ok: false };
+    clipboard.writeImage(img);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+
+ipcMain.handle('get-capture-sources', async () => {
+  try {
+    const sources = await desktopCapturer.getSources({
+      types: ['window', 'screen'],
+      thumbnailSize: { width: 220, height: 124 }
+    });
+    return {
+      ok: true,
+      sources: sources.map(s => ({
+        id: s.id,
+        name: s.name || 'Display',
+        isScreen: String(s.id || '').startsWith('screen:'),
+        thumb: s.thumbnail && !s.thumbnail.isEmpty() ? s.thumbnail.toDataURL() : ''
+      }))
+    };
+  } catch (e) {
+    return { ok: false, error: e.message, sources: [] };
+  }
+});
+
+ipcMain.handle('save-recording-buffer', async (_, payload) => {
+  try {
+    const data = payload && payload.data;
+    if (!data) return { ok: false, error: 'Empty recording' };
+    const res = await dialog.showSaveDialog(mainWindow, {
+      title: 'Save Screen Recording',
+      defaultPath: path.join(app.getPath('videos'), stampFileName('Shersha-Recording', 'webm')),
+      filters: [{ name: 'WebM Video', extensions: ['webm'] }]
+    });
+    if (res.canceled || !res.filePath) return { ok: false, canceled: true };
+    fs.writeFileSync(res.filePath, Buffer.from(data));
+    return { ok: true, filePath: res.filePath };
   } catch (e) {
     return { ok: false, error: e.message };
   }
