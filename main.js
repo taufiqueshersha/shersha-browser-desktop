@@ -9,7 +9,9 @@ try {
   app.commandLine.appendSwitch('ignore-gpu-blocklist');
   app.commandLine.appendSwitch('enable-tcp-fast-open');
   app.commandLine.appendSwitch('enable-parallel-downloading');
-  app.commandLine.appendSwitch('disk-cache-size', '268435456'); // 256MB SSD cache for SmartPDS/NIC assets
+  app.commandLine.appendSwitch('disk-cache-size', '536870912'); // 512MB SSD cache for SmartPDS 2.0 / NIC SPA bundles
+  app.commandLine.appendSwitch('enable-gpu-rasterization');
+  app.commandLine.appendSwitch('enable-zero-copy');
   app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
   if (process.platform === 'win32') {
     app.setAppUserModelId('com.shersha.browser.desktop');
@@ -366,7 +368,8 @@ function setupPrivacyEngine(sesRef) {
   // Pre-warm SmartPDS Bihar TCP/TLS socket pool for instant login & fast form submits
   try {
     if (typeof ses.preconnect === 'function') {
-      ses.preconnect({ url: 'https://br.smartpds.nic.in', numSockets: 6 });
+      ses.preconnect({ url: 'https://br.smartpds.nic.in', numSockets: 8 });
+      ses.preconnect({ url: 'https://smartpds.nic.in', numSockets: 4 });
     }
   } catch (_) {}
 
@@ -742,7 +745,7 @@ app.on('web-contents-created', (_, contents) => {
       if (settings.unlockRightClickCopy !== false) {
         const curU = (contents.getURL() || '').toLowerCase();
         if (curU.includes('.nic.in') || curU.includes('.gov.in')) {
-          contents.executeJavaScript(`(()=>{if(document.getElementById('shersha-gov-copy-css'))return;const s=document.createElement('style');s.id='shersha-gov-copy-css';s.textContent='*,*::before,*::after{-webkit-user-select:text!important;user-select:text!important;}';(document.head||document.documentElement).appendChild(s);})()`).catch(() => {});
+          contents.executeJavaScript(`(()=>{if(document.getElementById('shersha-gov-copy-css'))return;const s=document.createElement('style');s.id='shersha-gov-copy-css';s.textContent='*,*::before,*::after{-webkit-user-select:text!important;user-select:text!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}';(document.head||document.documentElement).appendChild(s);})()`).catch(() => {});
           return;
         }
         contents.executeJavaScript(UNLOCK_RIGHT_CLICK_COPY_JS).catch(() => {});
@@ -2094,6 +2097,20 @@ async function runBackgroundUpdateCheck() {
     bgUpdateInFlight = false;
   }
 }
+
+ipcMain.handle('boost-site-cache', async (_, origin) => {
+  try {
+    const targetOrigin = origin || 'https://br.smartpds.nic.in';
+    const pSes = session.fromPartition('persist:shersha_main');
+    await pSes.clearStorageData({ origin: targetOrigin, storages: ['serviceworkers', 'cachestorage', 'shadercache'] });
+    if (typeof pSes.preconnect === 'function') {
+      pSes.preconnect({ url: targetOrigin, numSockets: 8 });
+    }
+    return { ok: true, origin: targetOrigin };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
 
 ipcMain.handle('get-bg-update-state', () => bgUpdateState);
 ipcMain.handle('trigger-bg-update-check', () => {

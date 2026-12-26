@@ -281,6 +281,8 @@
 </style>
 <link rel="preconnect" href="https://br.smartpds.nic.in" crossorigin>
 <link rel="dns-prefetch" href="https://br.smartpds.nic.in">
+<link rel="preconnect" href="https://smartpds.nic.in" crossorigin>
+<link rel="dns-prefetch" href="https://smartpds.nic.in">
 </head>
 <body>
   <div id="nightModeOverlay"></div>
@@ -332,7 +334,7 @@
   <div class="content-area" id="contentArea">
     <div class="home-dash" id="homeDash">
       <div class="logo-anim-wrap sm"><div class="logo-glow"></div><div class="logo-ring"></div><img class="logo-anim-img" src="assets/icon.png" alt="Shersha Browser"></div>
-      <h1 id="homeTitle">Shersha Browser <span id="verPill" class="badge" style="vertical-align:middle">v1.6.2</span></h1>
+      <h1 id="homeTitle">Shersha Browser <span id="verPill" class="badge" style="vertical-align:middle">v1.6.3</span></h1>
       <p id="homeSub"><span class="home-rotator" id="homeRotator">Ultra-Fast 16x/24x Download Engine • Zero Mid-Stream Drops</span></p>
       <div class="home-search-wrap">
         <span style="color:#64748B;font-size:15px;">🔎</span>
@@ -566,7 +568,7 @@
         }
         if (appSettings.autoCaptureForm !== false && !tab.isVault) {
           // Persistent Auto-Capture for Govt/SmartPDS & web forms (non-password fields only)
-          tab.wv.executeJavaScript(`(()=>{if(window.__shershaCap)return;window.__shershaCap=true;const cap=()=>{try{const d={};document.querySelectorAll('input,textarea').forEach(el=>{if(el.type==='password'||el.type==='file'||el.type==='hidden'||el.type==='submit'||el.type==='button')return;const n=(el.name||el.id||el.placeholder||el.getAttribute('aria-label')||'').toLowerCase();if(/captcha|vercode|security.?code/.test(n))return;const v=String(el.value||'').trim();if(!v||v.length<2)return;if(n.includes('email'))d.email=v;else if(n.includes('phone')||n.includes('mobile')||n.includes('tel')||n.includes('mob'))d.phone=v;else if(n.includes('user')||n.includes('login')||n.includes('dealer')||n.includes('fps')||n.includes('ration'))d.username=v;else if(n.includes('name'))d.fullName=v;else if(n.includes('pin')||n.includes('zip'))d.pincode=v;else if(n.includes('city')||n.includes('dist')||n.includes('block'))d.city=v;else if(n.includes('state'))d.state=v;else if(n.includes('addr'))d.address=v;});if(Object.keys(d).length)console.log('__SHERSHA_AUTOCAP__:'+JSON.stringify(d));}catch(e){}};document.addEventListener('change',cap,true);document.addEventListener('submit',cap,true);})()`).catch(()=>{});
+          tab.wv.executeJavaScript(`(()=>{if(window.__shershaCap)return;window.__shershaCap=true;const cap=()=>{try{const d={};document.querySelectorAll('input,textarea').forEach(el=>{if(el.type==='password'||el.type==='file'||el.type==='hidden'||el.type==='submit'||el.type==='button')return;const n=(el.name||el.id||el.placeholder||el.getAttribute('aria-label')||'').toLowerCase();if(/captcha|vercode|security.?code/.test(n))return;const v=String(el.value||'').trim();if(!v||v.length<2)return;if(n.includes('email'))d.email=v;else if(n.includes('phone')||n.includes('mobile')||n.includes('tel')||n.includes('mob'))d.phone=v;else if(n.includes('user')||n.includes('login')||n.includes('dealer')||n.includes('fps')||n.includes('ration'))d.username=v;else if(n.includes('name'))d.fullName=v;else if(n.includes('pin')||n.includes('zip'))d.pincode=v;else if(n.includes('city')||n.includes('dist')||n.includes('block'))d.city=v;else if(n.includes('state'))d.state=v;else if(n.includes('addr'))d.address=v;});if(Object.keys(d).length)console.log('__SHERSHA_AUTOCAP__:'+JSON.stringify(d));}catch(e){}};if(/\.(nic|gov)\.in/i.test(location.hostname)){document.addEventListener('submit',cap,true);}else{document.addEventListener('change',cap,true);document.addEventListener('submit',cap,true);}})()`).catch(()=>{});
         }
       }
       if (!/\.(nic|gov)\.in/i.test(String(tab.url || ''))) scanTabForVideos(tab);
@@ -1914,6 +1916,7 @@
           <div class="hub-card" onclick="closeModal();openHistoryModal()"><div class="hub-ico">📜</div><div><div class="hub-title">History &amp; A–Z</div><div class="hub-sub">Bookmarks &amp; Visits</div></div></div>
           <div class="hub-card" onclick="closeModal();openFormToolsModal()"><div class="hub-ico">🧰</div><div><div class="hub-title">Form Tools</div><div class="hub-sub">Autofill &amp; KB Resize</div></div></div>
           <div class="hub-card" onclick="closeModal();runCaptchaHelperOnTab()"><div class="hub-ico">🧩</div><div><div class="hub-title">Captcha Helper</div><div class="hub-sub">Smart Form Focus</div></div></div>
+          <div class="hub-card" onclick="closeModal();boostSmartPdsNow()"><div class="hub-ico">⚡</div><div><div class="hub-title">Boost SmartPDS</div><div class="hub-sub">Fix Blank/Slow Cache</div></div></div>
           <div class="hub-card" onclick="closeModal();openVaultModal()"><div class="hub-ico">🔒</div><div><div class="hub-title">Locked Vault</div><div class="hub-sub">Private PIN Tab</div></div></div>
           <div class="hub-card" onclick="closeModal();toggleReadingMode()"><div class="hub-ico">📖</div><div><div class="hub-title">Reading Mode</div><div class="hub-sub">Distraction-Free</div></div></div>
           <div class="hub-card" onclick="closeModal();printPage()"><div class="hub-ico">🖨</div><div><div class="hub-title">Print / PDF</div><div class="hub-sub">Save Active Page</div></div></div>
@@ -2810,6 +2813,17 @@
       if (text) text.textContent = 'Downloaded silently. Click below to install & restart.';
       if (bar) bar.style.display = 'none';
       if (acts) acts.style.display = 'flex';
+    }
+  }
+  async function boostSmartPdsNow() {
+    const r = await window.shershaAPI.boostSiteCache('https://br.smartpds.nic.in');
+    if (r && r.ok) {
+      showToast('⚡ SmartPDS cache refreshed & sockets warmed!');
+      const t = activeTab();
+      if (t && t.wv && String(t.url || '').includes('smartpds.nic.in')) t.wv.reloadIgnoringCache();
+      else navigate('https://br.smartpds.nic.in/login');
+    } else {
+      showToast('Boost failed: ' + ((r && r.error) || 'error'));
     }
   }
   async function installBgUpdateNow() {

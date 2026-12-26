@@ -77,5 +77,6 @@ contextBridge.exposeInMainWorld('shershaAPI', {
   installDownloadedUpdate: (filePath) => ipcRenderer.invoke('install-downloaded-update', filePath),
   getBgUpdateState: () => ipcRenderer.invoke('get-bg-update-state'),
   triggerBgUpdateCheck: () => ipcRenderer.invoke('trigger-bg-update-check'),
+  boostSiteCache: (origin) => ipcRenderer.invoke('boost-site-cache', origin),
   onBgUpdateStatus: (cb) => ipcRenderer.on('bg-update-status', (_, d) => cb(d))
 });
