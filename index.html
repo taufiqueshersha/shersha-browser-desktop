@@ -279,6 +279,8 @@
   #bgUpdateToast .upd-bar { height: 5px; background: #1E293B; border-radius: 999px; overflow: hidden; margin-top: 8px; }
   #bgUpdateToast .upd-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #FF6A1A, #38BDF8); transition: width 0.25s ease; }
 </style>
+<link rel="preconnect" href="https://br.smartpds.nic.in" crossorigin>
+<link rel="dns-prefetch" href="https://br.smartpds.nic.in">
 </head>
 <body>
   <div id="nightModeOverlay"></div>
@@ -330,7 +332,7 @@
   <div class="content-area" id="contentArea">
     <div class="home-dash" id="homeDash">
       <div class="logo-anim-wrap sm"><div class="logo-glow"></div><div class="logo-ring"></div><img class="logo-anim-img" src="assets/icon.png" alt="Shersha Browser"></div>
-      <h1 id="homeTitle">Shersha Browser <span id="verPill" class="badge" style="vertical-align:middle">v1.6.1</span></h1>
+      <h1 id="homeTitle">Shersha Browser <span id="verPill" class="badge" style="vertical-align:middle">v1.6.2</span></h1>
       <p id="homeSub"><span class="home-rotator" id="homeRotator">Ultra-Fast 16x/24x Download Engine • Zero Mid-Stream Drops</span></p>
       <div class="home-search-wrap">
         <span style="color:#64748B;font-size:15px;">🔎</span>
@@ -345,7 +347,7 @@
       <div class="speed-grid">
         <div class="speed-tile" onclick="navigate('https://search.brave.com')"><div class="speed-ico">🦁</div><span>Brave Search</span></div>
         <div class="speed-tile" onclick="navigate('https://www.youtube.com')"><div class="speed-ico">▶</div><span>YouTube</span></div>
-        <div class="speed-tile" onclick="navigate('https://br.smartpds.nic.in/login')"><div class="speed-ico" style="border-color:#EA580C;">🏛</div><span>SmartPDS</span></div>
+        <div class="speed-tile" onclick="navigate('https://br.smartpds.nic.in/login')" title="Ultra-Fast Turbo Mode (Preconnected + 256MB Cache)"><div class="speed-ico" style="border-color:#EA580C;">⚡</div><span>SmartPDS</span></div>
         <div class="speed-tile" onclick="navigate('https://github.com')"><div class="speed-ico">💻</div><span>GitHub</span></div>
         <div class="speed-tile" onclick="navigate('https://en.wikipedia.org')"><div class="speed-ico">📚</div><span>Wikipedia</span></div>
         <div class="speed-tile" onclick="openSettingsModal('apps')"><div class="speed-ico" style="border-color:#38BDF8;">⊞</div><span>All Apps</span></div>
@@ -532,7 +534,7 @@
     wv.addEventListener('dom-ready', () => {
       try { tab.wcId = wv.getWebContentsId(); } catch (_) {}
       refreshMediaIndicators();
-      scanTabForVideos(tab);
+      if (!/\.(nic|gov)\.in/i.test(String(tab.url || ''))) scanTabForVideos(tab);
     });
     wv.addEventListener('new-window', (e) => {
       e.preventDefault();
@@ -567,7 +569,7 @@
           tab.wv.executeJavaScript(`(()=>{if(window.__shershaCap)return;window.__shershaCap=true;const cap=()=>{try{const d={};document.querySelectorAll('input,textarea').forEach(el=>{if(el.type==='password'||el.type==='file'||el.type==='hidden'||el.type==='submit'||el.type==='button')return;const n=(el.name||el.id||el.placeholder||el.getAttribute('aria-label')||'').toLowerCase();if(/captcha|vercode|security.?code/.test(n))return;const v=String(el.value||'').trim();if(!v||v.length<2)return;if(n.includes('email'))d.email=v;else if(n.includes('phone')||n.includes('mobile')||n.includes('tel')||n.includes('mob'))d.phone=v;else if(n.includes('user')||n.includes('login')||n.includes('dealer')||n.includes('fps')||n.includes('ration'))d.username=v;else if(n.includes('name'))d.fullName=v;else if(n.includes('pin')||n.includes('zip'))d.pincode=v;else if(n.includes('city')||n.includes('dist')||n.includes('block'))d.city=v;else if(n.includes('state'))d.state=v;else if(n.includes('addr'))d.address=v;});if(Object.keys(d).length)console.log('__SHERSHA_AUTOCAP__:'+JSON.stringify(d));}catch(e){}};document.addEventListener('change',cap,true);document.addEventListener('submit',cap,true);})()`).catch(()=>{});
         }
       }
-      scanTabForVideos(tab);
+      if (!/\.(nic|gov)\.in/i.test(String(tab.url || ''))) scanTabForVideos(tab);
     });
 
     switchTab(id);

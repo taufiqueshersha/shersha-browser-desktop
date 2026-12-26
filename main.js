@@ -7,6 +7,10 @@ try {
   app.commandLine.appendSwitch('disable-background-timer-throttling');
   app.commandLine.appendSwitch('disable-renderer-backgrounding');
   app.commandLine.appendSwitch('ignore-gpu-blocklist');
+  app.commandLine.appendSwitch('enable-tcp-fast-open');
+  app.commandLine.appendSwitch('enable-parallel-downloading');
+  app.commandLine.appendSwitch('disk-cache-size', '268435456'); // 256MB SSD cache for SmartPDS/NIC assets
+  app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
   if (process.platform === 'win32') {
     app.setAppUserModelId('com.shersha.browser.desktop');
   }
@@ -359,6 +363,12 @@ function setupPrivacyEngine(sesRef) {
 
   // Set clean Chrome Desktop UA so YouTube & Google Login never drop/throttle
   try { ses.setUserAgent(CHROME_UA); } catch (_) {}
+  // Pre-warm SmartPDS Bihar TCP/TLS socket pool for instant login & fast form submits
+  try {
+    if (typeof ses.preconnect === 'function') {
+      ses.preconnect({ url: 'https://br.smartpds.nic.in', numSockets: 6 });
+    }
+  } catch (_) {}
 
   // Ad & Tracker Blocker + Safe HTTPS Upgrade (YouTube/Google-Safe)
   ses.webRequest.onBeforeRequest({ urls: ['*://*/*'] }, (details, callback) => {
@@ -405,6 +415,7 @@ function setupPrivacyEngine(sesRef) {
       }
       const rawUrl = details.url || '';
       const lowUrl = rawUrl.toLowerCase();
+      if (lowUrl.includes('.nic.in') || lowUrl.includes('.gov.in')) return callback({});
       if (BLOCKED_HOSTS.some(h => lowUrl.includes(h))) return callback({});
       if (lowUrl.includes('googlevideo.com/videoplayback')) return callback({});
       if (SKIP_SEG_RE.test(lowUrl)) return callback({});
@@ -2107,6 +2118,15 @@ app.whenReady().then(() => {
   // Silent background check 5s after launch & every 30 min
   setTimeout(() => { runBackgroundUpdateCheck().catch(() => {}); }, 5000);
   setInterval(() => { runBackgroundUpdateCheck().catch(() => {}); }, 30 * 60 * 1000);
+  // Keep SmartPDS Bihar TCP/TLS sockets warm every 4 minutes
+  setInterval(() => {
+    try {
+      const pSes = session.fromPartition('persist:shersha_main');
+      if (pSes && typeof pSes.preconnect === 'function') {
+        pSes.preconnect({ url: 'https://br.smartpds.nic.in', numSockets: 4 });
+      }
+    } catch (_) {}
+  }, 4 * 60 * 1000);
   if (settings.customDns && settings.customDns !== 'default') {
     applySecureDns(settings.customDns, settings.customDnsUrl);
   }
