@@ -279,7 +279,7 @@
   #bgUpdateToast .upd-bar { height: 5px; background: #1E293B; border-radius: 999px; overflow: hidden; margin-top: 8px; }
   #bgUpdateToast .upd-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #FF6A1A, #38BDF8); transition: width 0.25s ease; }
 
-  /* ===== FUTURISTIC THEME STUDIO (v1.6.5) ===== */
+  /* ===== FUTURISTIC THEME STUDIO (v1.6.6) ===== */
   :root {
     --sh-accent: #00F0FF;
     --sh-orb1: #00F0FF;
@@ -345,7 +345,7 @@
   .home-theme-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer; border: 1px solid var(--sh-border); background: rgba(5, 11, 24, 0.72); color: var(--sh-accent); margin-left: 8px; transition: transform 0.15s ease; }
   .home-theme-chip:hover { transform: translateY(-1px); }
 
-  /* ===== SHERSHA AI COPILOT SIDEBAR (v1.6.5) ===== */
+  /* ===== SHERSHA AI COPILOT SIDEBAR (v1.6.6) ===== */
   .ai-panel {
     position: fixed;
     top: 44px;
@@ -443,7 +443,7 @@
   <div class="content-area" id="contentArea">
     <div class="home-dash" id="homeDash">
       <div class="logo-anim-wrap sm"><div class="logo-glow"></div><div class="logo-ring"></div><img class="logo-anim-img" src="assets/icon.png" alt="Shersha Browser"></div>
-      <h1 id="homeTitle">Shersha Browser <span id="verPill" class="badge" style="vertical-align:middle">v1.6.5</span><button class="home-ai-chip" onclick="toggleAiCopilot()" title="Open Shersha AI Copilot">✨ AI</button><button class="home-theme-chip" onclick="openPowerSuiteModal('themes')" title="Open Futuristic Theme Studio (14 themes)">⚡ Themes</button></h1>
+      <h1 id="homeTitle">Shersha Browser <span id="verPill" class="badge" style="vertical-align:middle">v1.6.6</span><button class="home-ai-chip" onclick="toggleAiCopilot()" title="Open Shersha AI Copilot">✨ AI</button><button class="home-theme-chip" onclick="openPowerSuiteModal('themes')" title="Open Futuristic Theme Studio (14 themes)">⚡ Themes</button></h1>
       <p id="homeSub"><span class="home-rotator" id="homeRotator">Ultra-Fast 16x/24x Download Engine • Zero Mid-Stream Drops</span></p>
       <div class="home-search-wrap">
         <span style="color:#64748B;font-size:15px;">🔎</span>
@@ -3040,12 +3040,12 @@
   }, 1500);
 </script>
 
-  <!-- ===== SHERSHA AI COPILOT SIDEBAR (v1.6.5) ===== -->
+  <!-- ===== SHERSHA AI COPILOT SIDEBAR (v1.6.6) ===== -->
   <aside class="ai-panel" id="aiPanel">
     <div class="ai-head">
       <div>
         <div class="ai-title">✨ Shersha AI Copilot</div>
-        <div class="ai-mode" id="aiModeBadge">● SMART LOCAL AI • ZERO KEY NEEDED</div>
+        <div class="ai-mode" id="aiModeBadge">● FREE CLOUD AI ACTIVE • NO KEY NEEDED</div>
       </div>
       <div style="display:flex;gap:6px;align-items:center;">
         <button class="pill-btn" style="padding:4px 9px;font-size:11px;" onclick="toggleAiKeyBox()">⚙ Key</button>
@@ -3053,7 +3053,7 @@
       </div>
     </div>
     <div class="ai-key-box" id="aiKeyBox">
-      <div style="font-size:11px;color:#94A3B8;line-height:1.4;">Local AI bina key ke chalta hai. Full <b>Gemini 2.0 Flash</b> live chat ke liye apni free Google AI Studio key daalein (local PC par save hogi):</div>
+      <div style="font-size:11px;color:#94A3B8;line-height:1.4;">Free Cloud AI bina key ke chalta hai. Dedicated <b>Gemini 2.0 Flash</b> ke liye apni free key paste karein: <a href="#" style="color:#38BDF8;font-weight:700;" onclick="navigate('https://aistudio.google.com/app/apikey');toggleAiCopilot(false);return false;">🔗 Get Free Gemini Key</a></div>
       <div style="display:flex;gap:6px;">
         <input class="ai-input" id="aiKeyInput" type="password" placeholder="Paste Gemini API Key (optional)">
         <button class="ai-send" style="padding:0 12px;" onclick="saveAiKey()">Save</button>
@@ -3083,7 +3083,7 @@
       const b = document.getElementById('aiModeBadge');
       if (!b) return;
       const has = !!getAiApiKey();
-      b.textContent = has ? '● GEMINI CLOUD CONNECTED' : '● SMART LOCAL AI • ZERO KEY NEEDED';
+      b.textContent = has ? '● GEMINI CLOUD CONNECTED' : '● FREE CLOUD AI ACTIVE • NO KEY NEEDED';
       b.classList.toggle('cloud', has);
     }
     function toggleAiKeyBox() {
@@ -3203,10 +3203,25 @@
       const page = await extractDesktopPageText();
       const apiKey = getAiApiKey();
       if (!apiKey) {
-        addAiBubble(localAiAnswer(prompt, page.title, page.body), false);
+        const thinkingFree = addAiBubble('⚡ Thinking with Free Cloud AI...', false);
+        try {
+          const ctxFree = page.body ? `\n\nWebpage Title: ${page.title}\nContent: ${page.body.slice(0, 1800)}` : '';
+          const fullPrompt = (`You are Shersha AI Copilot inside Shersha Browser. Reply concisely in the user's language (Hindi/Hinglish/English).\nUser: ${prompt}${ctxFree}`).slice(0, 1900);
+          const respFree = await fetch(`https://gen.pollinations.ai/text/${encodeURIComponent(fullPrompt)}`);
+          thinkingFree?.remove();
+          if (respFree.ok) {
+            const freeText = (await respFree.text()).trim();
+            addAiBubble(freeText || localAiAnswer(prompt, page.title, page.body), false);
+          } else {
+            addAiBubble(localAiAnswer(prompt, page.title, page.body), false);
+          }
+        } catch (_) {
+          thinkingFree?.remove();
+          addAiBubble(localAiAnswer(prompt, page.title, page.body), false);
+        }
         return;
       }
-      const thinking = addAiBubble('Thinking with Gemini AI...', false);
+      const thinking = addAiBubble('✨ Thinking with Gemini AI...', false);
       try {
         const ctx = page.body ? `\n\nActive Webpage Title: ${page.title}\nURL: ${page.url}\nContent:\n${page.body.slice(0, 4500)}` : '';
         const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
