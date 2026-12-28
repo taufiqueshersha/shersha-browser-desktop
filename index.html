@@ -278,6 +278,72 @@
   #bgUpdateToast { position: fixed; right: 18px; bottom: 18px; z-index: 9999; width: 310px; background: rgba(15, 20, 34, 0.96); backdrop-filter: blur(12px); border: 1px solid #2C3D63; border-radius: 14px; padding: 12px 14px; box-shadow: 0 14px 36px rgba(0,0,0,0.55); display: none; animation: shershaFadeUp 0.25s ease; }
   #bgUpdateToast .upd-bar { height: 5px; background: #1E293B; border-radius: 999px; overflow: hidden; margin-top: 8px; }
   #bgUpdateToast .upd-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #FF6A1A, #38BDF8); transition: width 0.25s ease; }
+
+  /* ===== FUTURISTIC THEME STUDIO (v1.6.4) ===== */
+  :root {
+    --sh-accent: #00F0FF;
+    --sh-orb1: #00F0FF;
+    --sh-orb2: #6366F1;
+    --sh-bg-top: #030A18;
+    --sh-bg-bot: #02050D;
+    --sh-toolbar: #071226;
+    --sh-border: rgba(0, 240, 255, 0.28);
+  }
+  body.futuristic-theme .tab-strip { background: var(--sh-bg-top) !important; border-bottom: 1px solid var(--sh-border); }
+  body.futuristic-theme .toolbar { background: var(--sh-toolbar) !important; border-bottom: 1px solid var(--sh-border) !important; box-shadow: 0 2px 18px color-mix(in srgb, var(--sh-accent) 16%, transparent); }
+  body.futuristic-theme .tab-pill.active { background: var(--sh-toolbar) !important; border-top-color: var(--sh-accent) !important; box-shadow: 0 -2px 12px color-mix(in srgb, var(--sh-accent) 22%, transparent); }
+  body.futuristic-theme .url-box { border-color: var(--sh-border) !important; background: rgba(2, 6, 16, 0.85) !important; box-shadow: inset 0 0 12px color-mix(in srgb, var(--sh-accent) 10%, transparent); }
+  body.futuristic-theme .home-search-wrap { border-color: var(--sh-border) !important; box-shadow: 0 0 26px color-mix(in srgb, var(--sh-accent) 18%, transparent); }
+  body.futuristic-theme .home-search-go { background: var(--sh-accent) !important; color: #030712 !important; font-weight: 800; }
+  body.futuristic-theme .stat h2 { color: var(--sh-accent); text-shadow: 0 0 12px color-mix(in srgb, var(--sh-accent) 55%, transparent); }
+  body.futuristic-theme ::-webkit-scrollbar-thumb:hover { background: var(--sh-accent) !important; }
+  body.futuristic-theme .new-tab-btn:hover { background: var(--sh-accent) !important; color: #030712 !important; }
+  .home-dash { position: relative; overflow-y: auto; overflow-x: hidden; }
+  .home-dash > * { position: relative; z-index: 2; }
+  body.futuristic-theme .home-dash::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(ellipse 60% 45% at 20% 25%, color-mix(in srgb, var(--sh-orb1) 24%, transparent), transparent 70%),
+      radial-gradient(ellipse 55% 45% at 82% 72%, color-mix(in srgb, var(--sh-orb2) 22%, transparent), transparent 70%),
+      linear-gradient(to right, color-mix(in srgb, var(--sh-accent) 10%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--sh-accent) 10%, transparent) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 54px 54px, 54px 54px;
+    animation: shGridDrift 14s linear infinite;
+  }
+  body.futuristic-theme .home-dash::after {
+    content: '';
+    position: fixed;
+    left: 0;
+    right: 0;
+    height: 36px;
+    pointer-events: none;
+    z-index: 1;
+    background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--sh-accent) 26%, transparent), color-mix(in srgb, var(--sh-accent) 60%, transparent));
+    animation: shScanline 7s linear infinite;
+  }
+  @keyframes shGridDrift {
+    0% { background-position: 0 0, 0 0, 0 0, 0 0; }
+    100% { background-position: 0 0, 0 0, 0 54px, 0 54px; }
+  }
+  @keyframes shScanline {
+    0% { top: -40px; opacity: 0; }
+    8% { opacity: 0.9; }
+    92% { opacity: 0.9; }
+    100% { top: 105vh; opacity: 0; }
+  }
+  .theme-filter-bar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+  .theme-filter-btn { padding: 6px 14px; border-radius: 999px; border: 1px solid #334155; background: #111A30; color: #CBD5E1; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s ease; }
+  .theme-filter-btn.active { background: var(--sh-accent); color: #030712; border-color: var(--sh-accent); box-shadow: 0 0 14px color-mix(in srgb, var(--sh-accent) 45%, transparent); }
+  .theme-swatch-mini { width: 42px; height: 42px; border-radius: 12px; position: relative; flex-shrink: 0; overflow: hidden; border: 2px solid var(--t-acc); box-shadow: 0 0 12px color-mix(in srgb, var(--t-acc) 35%, transparent); }
+  .theme-swatch-mini.fut::after { content: ''; position: absolute; inset: 0; background-image: linear-gradient(to right, rgba(255,255,255,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.22) 1px, transparent 1px); background-size: 14px 14px; }
+  .theme-badge-pill { font-size: 9px; font-weight: 800; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--t-acc); color: var(--t-acc); letter-spacing: 0.4px; }
+  .theme-badge-pill.active { background: var(--t-acc); color: #030712; }
+  .home-theme-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer; border: 1px solid var(--sh-border); background: rgba(5, 11, 24, 0.72); color: var(--sh-accent); margin-left: 8px; transition: transform 0.15s ease; }
+  .home-theme-chip:hover { transform: translateY(-1px); }
 </style>
 <link rel="preconnect" href="https://br.smartpds.nic.in" crossorigin>
 <link rel="dns-prefetch" href="https://br.smartpds.nic.in">
@@ -334,7 +400,7 @@
   <div class="content-area" id="contentArea">
     <div class="home-dash" id="homeDash">
       <div class="logo-anim-wrap sm"><div class="logo-glow"></div><div class="logo-ring"></div><img class="logo-anim-img" src="assets/icon.png" alt="Shersha Browser"></div>
-      <h1 id="homeTitle">Shersha Browser <span id="verPill" class="badge" style="vertical-align:middle">v1.6.3</span></h1>
+      <h1 id="homeTitle">Shersha Browser <span id="verPill" class="badge" style="vertical-align:middle">v1.6.4</span><button class="home-theme-chip" onclick="openPowerSuiteModal('themes')" title="Open Futuristic Theme Studio (14 themes)">⚡ Themes</button></h1>
       <p id="homeSub"><span class="home-rotator" id="homeRotator">Ultra-Fast 16x/24x Download Engine • Zero Mid-Stream Drops</span></p>
       <div class="home-search-wrap">
         <span style="color:#64748B;font-size:15px;">🔎</span>
@@ -2042,24 +2108,59 @@
 
   // ===== SHERSHA POWER SUITE (v1.5.0) =====
   const SHERSHA_THEMES = {
-    sunset:  { name: 'Sunset Orange', bg: '#0F111A', accent: '#FF5500', sub: 'Default Shersha theme' },
-    cyber:   { name: 'Cyber Neon Blue', bg: '#0B1220', accent: '#38BDF8', sub: 'Electric cool blue' },
-    emerald: { name: 'Emerald Matrix', bg: '#0B1714', accent: '#10B981', sub: 'Vibrant green stealth' },
-    royal:   { name: 'Royal Purple', bg: '#130D21', accent: '#A855F7', sub: 'Rich violet accent' },
-    obsidian:{ name: 'Obsidian Stealth', bg: '#0A0B0E', accent: '#94A3B8', sub: 'Minimal dark graphite' }
+    // 8 Full Futuristic HUD Themes (synced with Android v124)
+    quantum_cyber:   { name: 'Quantum Cyber HUD', bg: '#030A18', toolbar: '#071226', orb1: '#00F0FF', orb2: '#6366F1', accent: '#00F0FF', style: 'futuristic', badge: 'FEATURED', sub: 'Neon cyan cyber-grid & scanline' },
+    hologram_matrix: { name: 'Hologram Matrix 2099', bg: '#02110E', toolbar: '#051E19', orb1: '#00FF9D', orb2: '#06B6D4', accent: '#00FF9D', style: 'futuristic', badge: 'FUTURISTIC', sub: 'Bio-teal hologram grid & pulse' },
+    hyperion_nova:   { name: 'Hyperion Nova', bg: '#0D041A', toolbar: '#180930', orb1: '#FF2E93', orb2: '#00E5FF', accent: '#FF2E93', style: 'futuristic', badge: 'FUTURISTIC', sub: 'Plasma magenta & hyper cyan' },
+    iron_reactor:    { name: 'Iron Reactor MK-X', bg: '#070C14', toolbar: '#0E1929', orb1: '#38BDF8', orb2: '#F59E0B', accent: '#38BDF8', style: 'futuristic', badge: 'FUTURISTIC', sub: 'Arc-reactor blue & amber core' },
+    synthwave_vapor: { name: 'Synthwave Vapor 84', bg: '#140624', toolbar: '#220C3B', orb1: '#F472B6', orb2: '#A855F7', accent: '#F472B6', style: 'futuristic', badge: 'FUTURISTIC', sub: 'Retro laser pink & sunset grid' },
+    plasma_void:     { name: 'Plasma Void AI', bg: '#080416', toolbar: '#130B2E', orb1: '#C084FC', orb2: '#3B82F6', accent: '#C084FC', style: 'futuristic', badge: 'FUTURISTIC', sub: 'Ultraviolet neural core glow' },
+    orbital_stealth: { name: 'Orbital Stealth', bg: '#06090F', toolbar: '#0D1420', orb1: '#60A5FA', orb2: '#2DD4BF', accent: '#60A5FA', style: 'futuristic', badge: 'FUTURISTIC', sub: 'Tactical carbon & ice-blue radar' },
+    solar_overdrive: { name: 'Solar Overdrive', bg: '#140702', toolbar: '#240E05', orb1: '#FF6B00', orb2: '#FACC15', accent: '#FF8C00', style: 'futuristic', badge: 'FUTURISTIC', sub: 'Molten plasma gold & flare orange' },
+    // 6 Classic / Aurora Themes
+    sunset:          { name: 'Sunset Orange', bg: '#0F111A', toolbar: '#222638', orb1: '#FF5500', orb2: '#F59E0B', accent: '#FF5500', style: 'classic', sub: 'Classic Shersha signature' },
+    cyber:           { name: 'Cyber Neon Blue', bg: '#0B1220', toolbar: '#152036', orb1: '#38BDF8', orb2: '#6366F1', accent: '#38BDF8', style: 'classic', sub: 'Electric cool blue' },
+    emerald:         { name: 'Emerald Matrix', bg: '#0B1714', toolbar: '#132620', orb1: '#10B981', orb2: '#14B8A6', accent: '#10B981', style: 'classic', sub: 'Vibrant green stealth' },
+    royal:           { name: 'Royal Purple', bg: '#130D21', toolbar: '#211838', orb1: '#A855F7', orb2: '#EC4899', accent: '#A855F7', style: 'classic', sub: 'Rich violet accent' },
+    golden_lion:     { name: 'Golden Lion', bg: '#120B05', toolbar: '#21150B', orb1: '#F59E0B', orb2: '#EA580C', accent: '#FBBF24', style: 'classic', sub: 'Royal gold & ember aura' },
+    obsidian:        { name: 'Obsidian Stealth', bg: '#0A0B0E', toolbar: '#15171F', orb1: '#64748B', orb2: '#334155', accent: '#94A3B8', style: 'classic', sub: 'Minimal dark graphite' }
   };
+  let themeStudioFilter = 'all';
+
+  function setThemeFilter(f) {
+    themeStudioFilter = f;
+    openPowerSuiteModal('themes');
+  }
+
+  function applyRandomFuturisticTheme() {
+    const cur = appSettings.themePreset || 'quantum_cyber';
+    const pool = Object.entries(SHERSHA_THEMES).filter(([k, t]) => t.style === 'futuristic' && k !== cur);
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    if (pick) applyThemePreset(pick[0], true);
+  }
 
   function applyThemePreset(key, save = false) {
-    const t = SHERSHA_THEMES[key] || SHERSHA_THEMES.sunset;
-    document.body.style.background = t.bg;
-    document.documentElement.style.setProperty('--accent', t.accent);
+    const t = SHERSHA_THEMES[key] || SHERSHA_THEMES.quantum_cyber;
+    const isFut = t.style === 'futuristic';
+    document.body.classList.toggle('futuristic-theme', isFut);
+    document.body.style.background = isFut
+      ? `linear-gradient(145deg, ${t.bg}, #010308)`
+      : t.bg;
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--accent', t.accent);
+    rootStyle.setProperty('--sh-accent', t.accent);
+    rootStyle.setProperty('--sh-orb1', t.orb1 || t.accent);
+    rootStyle.setProperty('--sh-orb2', t.orb2 || t.accent);
+    rootStyle.setProperty('--sh-bg-top', t.bg);
+    rootStyle.setProperty('--sh-toolbar', t.toolbar || '#1A2236');
+    rootStyle.setProperty('--sh-border', `${t.accent}55`);
     const sub = document.getElementById('homeSub');
     if (sub) sub.style.color = t.accent;
     appSettings.themePreset = key;
     appSettings.accentColor = t.accent;
     if (save) {
       window.shershaAPI.updateSettings({ themePreset: key, accentColor: t.accent }).catch(()=>{});
-      showToast(`Theme: ${t.name}`);
+      showToast(`${isFut ? '⚡' : '🎨'} Theme: ${t.name}`);
       openPowerSuiteModal('themes');
     }
   }
@@ -2211,16 +2312,32 @@
           </div>
         </div>`;
     } else if (tabName === 'themes') {
-      const cur = appSettings.themePreset || 'sunset';
+      const cur = appSettings.themePreset || 'quantum_cyber';
+      const allEntries = Object.entries(SHERSHA_THEMES);
+      const futCount = allEntries.filter(([, t]) => t.style === 'futuristic').length;
+      const clsCount = allEntries.length - futCount;
+      const shown = allEntries.filter(([, t]) => themeStudioFilter === 'all' || t.style === themeStudioFilter);
       inner = `
+        <div class="theme-filter-bar">
+          <button class="theme-filter-btn ${themeStudioFilter==='all'?'active':''}" onclick="setThemeFilter('all')">All (${allEntries.length})</button>
+          <button class="theme-filter-btn ${themeStudioFilter==='futuristic'?'active':''}" onclick="setThemeFilter('futuristic')">⚡ Futuristic (${futCount})</button>
+          <button class="theme-filter-btn ${themeStudioFilter==='classic'?'active':''}" onclick="setThemeFilter('classic')">✨ Classic (${clsCount})</button>
+          <button class="theme-filter-btn" style="margin-left:auto;border-color:var(--sh-accent);color:var(--sh-accent);" onclick="applyRandomFuturisticTheme()">🎲 Random Futuristic</button>
+        </div>
         <div class="theme-grid">
-          ${Object.entries(SHERSHA_THEMES).map(([k, t]) => `
-            <div class="theme-card ${cur===k?'active':''}" style="background:${t.bg};border-color:${cur===k?t.accent:'#26314A'};" onclick="applyThemePreset('${k}', true)">
-              <div style="width:28px;height:28px;border-radius:50%;background:${t.accent};margin-bottom:8px;"></div>
-              <div style="font-weight:700;color:#fff;font-size:13px;">${t.name}</div>
-              <div style="font-size:11px;color:#94A3B8;margin-top:2px;">${t.sub}</div>
-            </div>
-          `).join('')}
+          ${shown.map(([k, t]) => {
+            const isFut = t.style === 'futuristic';
+            const isAct = cur === k;
+            return `
+            <div class="theme-card ${isAct?'active':''}" style="--t-acc:${t.accent};background:${isFut ? `linear-gradient(135deg, ${t.bg}, ${t.toolbar})` : t.bg};border-color:${isAct ? t.accent : (isFut ? '#3B4A75' : '#26314A')};box-shadow:${isAct ? `0 0 18px ${t.accent}44` : 'none'};" onclick="applyThemePreset('${k}', true)">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                <div class="theme-swatch-mini ${isFut?'fut':''}" style="background:linear-gradient(135deg, ${t.orb1||t.accent}, ${t.bg}, ${t.orb2||t.accent});"></div>
+                ${isAct ? '<span class="theme-badge-pill active">✓ ACTIVE</span>' : (t.badge ? `<span class="theme-badge-pill">${t.badge}</span>` : '')}
+              </div>
+              <div style="font-weight:700;color:#fff;font-size:13px;">${isFut ? '⚡ ' : ''}${t.name}</div>
+              <div style="font-size:11px;color:#94A3B8;margin-top:3px;">${t.sub}</div>
+            </div>`;
+          }).join('')}
         </div>`;
     }
 
@@ -2363,7 +2480,7 @@
     if (res && res.ok) {
       if (res.settings) appSettings = Object.assign(appSettings, res.settings);
       if (res.store) storeCache = res.store;
-      applyThemePreset(appSettings.themePreset || 'sunset', false);
+      applyThemePreset(appSettings.themePreset || 'quantum_cyber', false);
       renderHomeBookmarks();
       showToast('Backup restored successfully!');
       openPowerSuiteModal('backup');
@@ -2767,7 +2884,7 @@
     }
   }
 
-  window.shershaAPI.getSettings().then(s => { if (s) { appSettings = Object.assign(appSettings, s); applyThemePreset(appSettings.themePreset || 'sunset', false); applyNightModeVisuals(); } }).catch(()=>{});
+  window.shershaAPI.getSettings().then(s => { if (s) { appSettings = Object.assign(appSettings, s); applyThemePreset(appSettings.themePreset || 'quantum_cyber', false); applyNightModeVisuals(); } }).catch(()=>{});
   window.shershaAPI.listDownloads().then(l => { if (Array.isArray(l)) currentDownloads = l; }).catch(()=>{});
 
   window.shershaAPI.onStats(s => {

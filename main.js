@@ -133,7 +133,7 @@ let settings = {
   autoCaptureForm: true,
   doNotTrack: true,
   accentColor: '#FF5500',
-  themePreset: 'sunset',
+  themePreset: 'quantum_cyber',
   nightMode: false,
   nightWarmth: 28,
   nightDim: 18,
