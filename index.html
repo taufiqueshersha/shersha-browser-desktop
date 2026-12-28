@@ -279,7 +279,7 @@
   #bgUpdateToast .upd-bar { height: 5px; background: #1E293B; border-radius: 999px; overflow: hidden; margin-top: 8px; }
   #bgUpdateToast .upd-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #FF6A1A, #38BDF8); transition: width 0.25s ease; }
 
-  /* ===== FUTURISTIC THEME STUDIO (v1.6.4) ===== */
+  /* ===== FUTURISTIC THEME STUDIO (v1.6.5) ===== */
   :root {
     --sh-accent: #00F0FF;
     --sh-orb1: #00F0FF;
@@ -344,6 +344,48 @@
   .theme-badge-pill.active { background: var(--t-acc); color: #030712; }
   .home-theme-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer; border: 1px solid var(--sh-border); background: rgba(5, 11, 24, 0.72); color: var(--sh-accent); margin-left: 8px; transition: transform 0.15s ease; }
   .home-theme-chip:hover { transform: translateY(-1px); }
+
+  /* ===== SHERSHA AI COPILOT SIDEBAR (v1.6.5) ===== */
+  .ai-panel {
+    position: fixed;
+    top: 44px;
+    right: 0;
+    bottom: 0;
+    width: 380px;
+    max-width: 92vw;
+    background: rgba(6, 12, 26, 0.96);
+    backdrop-filter: blur(18px);
+    border-left: 2px solid var(--sh-accent, #00F0FF);
+    box-shadow: -12px 0 40px rgba(0, 0, 0, 0.65);
+    display: none;
+    flex-direction: column;
+    z-index: 9998;
+    animation: aiSlideIn 0.18s ease-out;
+  }
+  .ai-panel.open { display: flex; }
+  @keyframes aiSlideIn { from { transform: translateX(30px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  .ai-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px; border-bottom: 1px solid rgba(148,163,184,0.18); }
+  .ai-title { font-size: 15px; font-weight: 800; color: var(--sh-accent, #00F0FF); letter-spacing: 0.2px; }
+  .ai-mode { font-size: 10px; font-weight: 700; color: #38BDF8; margin-top: 2px; }
+  .ai-mode.cloud { color: #34D399; }
+  .ai-chips { display: flex; gap: 6px; padding: 10px 12px 6px; overflow-x: auto; flex-shrink: 0; }
+  .ai-chip { white-space: nowrap; padding: 6px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer; background: #101A32; color: #E2E8F0; border: 1px solid var(--sh-accent, #00F0FF); transition: all 0.14s ease; }
+  .ai-chip:hover { background: var(--sh-accent, #00F0FF); color: #030712; }
+  .ai-chat { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 9px; }
+  .ai-bubble { padding: 10px 12px; border-radius: 14px; font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; max-width: 90%; }
+  .ai-bubble.user { align-self: flex-end; background: #1B2D52; color: #fff; border: 1px solid var(--sh-accent, #00F0FF); }
+  .ai-bubble.bot { align-self: flex-start; background: #0F172A; color: #E2E8F0; border: 1px solid #2B3A63; }
+  .ai-bubble-actions { display: flex; gap: 10px; margin-top: 6px; font-size: 10.5px; font-weight: 700; }
+  .ai-bubble-actions span { cursor: pointer; color: var(--sh-accent, #00F0FF); }
+  .ai-bubble-actions span.tr { color: #34D399; }
+  .ai-input-row { display: flex; gap: 7px; padding: 10px 12px 12px; border-top: 1px solid rgba(148,163,184,0.18); background: rgba(3, 7, 18, 0.8); }
+  .ai-input { flex: 1; background: #0F172A; border: 1px solid #3B4A75; border-radius: 14px; padding: 9px 12px; color: #fff; font-size: 12.5px; outline: none; }
+  .ai-input:focus { border-color: var(--sh-accent, #00F0FF); }
+  .ai-send { background: var(--sh-accent, #00F0FF); color: #030712; border: none; border-radius: 14px; padding: 0 15px; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+  .ai-key-box { display: none; padding: 10px 12px; background: #091326; border-bottom: 1px solid #2B3A63; gap: 6px; flex-direction: column; }
+  .ai-key-box.open { display: flex; }
+  .home-ai-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 800; cursor: pointer; border: 1px solid var(--sh-accent, #00F0FF); background: var(--sh-accent, #00F0FF); color: #030712; margin-left: 8px; transition: transform 0.15s ease; }
+  .home-ai-chip:hover { transform: translateY(-1px); }
 </style>
 <link rel="preconnect" href="https://br.smartpds.nic.in" crossorigin>
 <link rel="dns-prefetch" href="https://br.smartpds.nic.in">
@@ -380,6 +422,7 @@
       <button class="star-btn" id="btnStarBm" onclick="toggleCurrentBookmark()" title="Save Bookmark">☆</button>
     </div>
     <button class="pill-btn" onclick="const _at=activeTab();if(_at&&isYouTubeWatch(_at.url))openMediaGrabber();else openDownloadsModal();" title="1DM Downloads &amp; YouTube HD/4K Grabber">⬇ 1DM <span class="badge" id="tbMediaBadge" style="display:none;background:#FF5500;color:#fff;">YT</span></button>
+    <button class="pill-btn blue" onclick="toggleAiCopilot()" title="Shersha AI Copilot (Summarize, Ask Page, Hindi Explain, Draft)">✨ AI</button>
     <button class="pill-btn orange" onclick="openPowerSuiteModal('passwords')" title="Power Suite: Passwords, Userscripts, Translate, DNS, Torrents, Backup &amp; Themes">⚡ Power</button>
     <button class="pill-btn" id="btnNightMode" onclick="openNightCaptchaModal()" title="Night Mode &amp; Captcha Helper">🌙</button>
     <div class="zoom-group" title="Page Zoom (Ctrl +/-/0)">
@@ -400,7 +443,7 @@
   <div class="content-area" id="contentArea">
     <div class="home-dash" id="homeDash">
       <div class="logo-anim-wrap sm"><div class="logo-glow"></div><div class="logo-ring"></div><img class="logo-anim-img" src="assets/icon.png" alt="Shersha Browser"></div>
-      <h1 id="homeTitle">Shersha Browser <span id="verPill" class="badge" style="vertical-align:middle">v1.6.4</span><button class="home-theme-chip" onclick="openPowerSuiteModal('themes')" title="Open Futuristic Theme Studio (14 themes)">⚡ Themes</button></h1>
+      <h1 id="homeTitle">Shersha Browser <span id="verPill" class="badge" style="vertical-align:middle">v1.6.5</span><button class="home-ai-chip" onclick="toggleAiCopilot()" title="Open Shersha AI Copilot">✨ AI</button><button class="home-theme-chip" onclick="openPowerSuiteModal('themes')" title="Open Futuristic Theme Studio (14 themes)">⚡ Themes</button></h1>
       <p id="homeSub"><span class="home-rotator" id="homeRotator">Ultra-Fast 16x/24x Download Engine • Zero Mid-Stream Drops</span></p>
       <div class="home-search-wrap">
         <span style="color:#64748B;font-size:15px;">🔎</span>
@@ -2996,5 +3039,204 @@
     if (sp) sp.classList.add('hide');
   }, 1500);
 </script>
+
+  <!-- ===== SHERSHA AI COPILOT SIDEBAR (v1.6.5) ===== -->
+  <aside class="ai-panel" id="aiPanel">
+    <div class="ai-head">
+      <div>
+        <div class="ai-title">✨ Shersha AI Copilot</div>
+        <div class="ai-mode" id="aiModeBadge">● SMART LOCAL AI • ZERO KEY NEEDED</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="pill-btn" style="padding:4px 9px;font-size:11px;" onclick="toggleAiKeyBox()">⚙ Key</button>
+        <button class="close-x" onclick="toggleAiCopilot(false)">✕</button>
+      </div>
+    </div>
+    <div class="ai-key-box" id="aiKeyBox">
+      <div style="font-size:11px;color:#94A3B8;line-height:1.4;">Local AI bina key ke chalta hai. Full <b>Gemini 2.0 Flash</b> live chat ke liye apni free Google AI Studio key daalein (local PC par save hogi):</div>
+      <div style="display:flex;gap:6px;">
+        <input class="ai-input" id="aiKeyInput" type="password" placeholder="Paste Gemini API Key (optional)">
+        <button class="ai-send" style="padding:0 12px;" onclick="saveAiKey()">Save</button>
+      </div>
+    </div>
+    <div class="ai-chips">
+      <button class="ai-chip" onclick="runAiPrompt('Summarize this page in 5 clear bullet points')">📝 Summarize Page</button>
+      <button class="ai-chip" onclick="runAiPrompt('Extract the key points and headings from this page')">🔍 Key Points</button>
+      <button class="ai-chip" onclick="aiHindiExplain()">🌐 Hindi Explain</button>
+      <button class="ai-chip" onclick="runAiPrompt('Draft a professional email template')">✍️ Draft Email</button>
+    </div>
+    <div class="ai-chat" id="aiChat"></div>
+    <div class="ai-input-row">
+      <input class="ai-input" id="aiPromptInput" placeholder="Ask AI about this page or draft text..." onkeydown="if(event.key==='Enter'){submitAiInput();}">
+      <button class="ai-send" onclick="submitAiInput()">Send</button>
+    </div>
+  </aside>
+
+  <script>
+    const AI_KEY_STORAGE = 'shersha_gemini_api_key';
+    let aiInited = false;
+
+    function getAiApiKey() {
+      try { return (localStorage.getItem(AI_KEY_STORAGE) || '').trim(); } catch (_) { return ''; }
+    }
+    function refreshAiModeBadge() {
+      const b = document.getElementById('aiModeBadge');
+      if (!b) return;
+      const has = !!getAiApiKey();
+      b.textContent = has ? '● GEMINI CLOUD CONNECTED' : '● SMART LOCAL AI • ZERO KEY NEEDED';
+      b.classList.toggle('cloud', has);
+    }
+    function toggleAiKeyBox() {
+      const box = document.getElementById('aiKeyBox');
+      if (!box) return;
+      box.classList.toggle('open');
+      const inp = document.getElementById('aiKeyInput');
+      if (inp) inp.value = getAiApiKey();
+    }
+    function saveAiKey() {
+      const inp = document.getElementById('aiKeyInput');
+      const v = inp ? inp.value.trim() : '';
+      try {
+        if (v) localStorage.setItem(AI_KEY_STORAGE, v);
+        else localStorage.removeItem(AI_KEY_STORAGE);
+      } catch (_) {}
+      refreshAiModeBadge();
+      document.getElementById('aiKeyBox')?.classList.remove('open');
+      showToast(v ? 'Gemini Cloud AI enabled!' : 'Switched to Smart Local AI');
+    }
+    function toggleAiCopilot(forceState) {
+      const panel = document.getElementById('aiPanel');
+      if (!panel) return;
+      const open = typeof forceState === 'boolean' ? forceState : !panel.classList.contains('open');
+      panel.classList.toggle('open', open);
+      refreshAiModeBadge();
+      if (open && !aiInited) {
+        aiInited = true;
+        addAiBubble('Hi! Main Shersha AI Copilot hoon ✨\nKisi bhi open webpage ko 1-tap summarize karein, Hindi mein samjhein, ya neeche kuch bhi poochhein.', false);
+      }
+      if (open) setTimeout(() => document.getElementById('aiPromptInput')?.focus(), 80);
+    }
+    function addAiBubble(text, isUser, actionLabel, onAction) {
+      const chat = document.getElementById('aiChat');
+      if (!chat) return null;
+      const div = document.createElement('div');
+      div.className = 'ai-bubble ' + (isUser ? 'user' : 'bot');
+      const body = document.createElement('div');
+      body.textContent = text;
+      div.appendChild(body);
+      if (!isUser) {
+        const acts = document.createElement('div');
+        acts.className = 'ai-bubble-actions';
+        const cp = document.createElement('span');
+        cp.textContent = 'Copy';
+        cp.onclick = () => { navigator.clipboard?.writeText(text).catch(()=>{}); showToast('Copied!'); };
+        acts.appendChild(cp);
+        if (actionLabel && onAction) {
+          const ab = document.createElement('span');
+          ab.className = 'tr';
+          ab.textContent = actionLabel;
+          ab.onclick = onAction;
+          acts.appendChild(ab);
+        }
+        div.appendChild(acts);
+      }
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+      return div;
+    }
+    async function extractDesktopPageText() {
+      try {
+        const wv = typeof activeWv === 'function' ? activeWv() : null;
+        if (!wv) return { title: '', url: '', body: '' };
+        const url = (typeof wv.getURL === 'function' ? wv.getURL() : '') || '';
+        if (!url || !/^https?:/i.test(url)) return { title: '', url, body: '' };
+        const raw = await wv.executeJavaScript(`(() => {
+          const title = document.title || '';
+          const headings = Array.from(document.querySelectorAll('h1,h2')).slice(0,8).map(e => e.innerText.trim()).filter(Boolean).join(' • ');
+          const text = (document.body && document.body.innerText ? document.body.innerText : '').replace(/\\s+/g,' ').trim().slice(0,5500);
+          return { title, headings, text };
+        })()`);
+        const merged = raw.headings ? ('Headings: ' + raw.headings + '\n\n' + (raw.text || '')) : (raw.text || '');
+        return { title: raw.title || '', url, body: merged };
+      } catch (_) {
+        return { title: '', url: '', body: '' };
+      }
+    }
+    function localAiSummarize(title, body) {
+      if (!body) return 'Abhi koi webpage open nahi hai. Kisi bhi website ko open karke "Summarize Page" dabayein!';
+      const words = body.split(/\s+/).filter(Boolean);
+      const readMin = Math.max(1, Math.round(words.length / 200));
+      const sentences = body.split(/(?<=[.!?।])\s+/).map(s => s.trim()).filter(s => s.length >= 35 && s.length <= 260);
+      const uniq = Array.from(new Set(sentences)).slice(0, 5);
+      const lines = uniq.length ? uniq.map((s, i) => `${i + 1}. ${s}`) : [body.slice(0, 260)];
+      return `${title ? '📄 ' + title + '\n' : ''}⏱ Approx read: ${readMin} min (${words.length} words)\n\n${lines.join('\n')}`;
+    }
+    function localAiAnswer(prompt, title, body) {
+      const q = prompt.toLowerCase();
+      if (/email|mail|draft|letter/.test(q)) {
+        return `✍️ Professional Email Draft:\n\nSubject: Regarding ${prompt}\n\nDear Sir/Madam,\n\nI hope you are doing well. I am writing regarding ${prompt}. Please share the next steps and required details at your earliest convenience.\n\nBest regards,\n[Your Name]`;
+      }
+      if (/summar|short|key point/.test(q)) return localAiSummarize(title, body);
+      if (!body) return '⚡ Local AI Mode: Page ke baare mein sawaal poochhne ke liye pehle woh website open karein. Full Gemini live chat ke liye upar "⚙ Key" se apni API key add kar sakte hain.';
+      const kws = q.split(/[^a-z0-9\u0900-\u097F]+/).filter(w => w.length >= 3 && !['the','and','for','this','that','what','about','kya','hai','aur','mein','karo'].includes(w));
+      const ranked = body.split(/(?<=[.!?।])\s+/).map(s => s.trim()).filter(s => s.length >= 25)
+        .map(s => ({ s, score: kws.reduce((n, k) => n + (s.toLowerCase().includes(k) ? 1 : 0), 0) }))
+        .filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 4).map(x => '• ' + x.s);
+      return ranked.length ? ('🔍 Page se sabse relevant jawab:\n\n' + ranked.join('\n\n')) : ('Exact match nahi mila — short summary:\n\n' + localAiSummarize(title, body));
+    }
+    async function aiHindiExplain() {
+      const page = await extractDesktopPageText();
+      if (!page.url || !/^https?:/i.test(page.url)) {
+        addAiBubble('Pehle koi website open karein, phir Hindi Explain dabayein.', false);
+        return;
+      }
+      const enc = encodeURIComponent(page.url);
+      addAiBubble('Is webpage ko Hindi mein padhne ke liye "🌐 Translate Now" dabayein.', false, '🌐 Translate Now', () => {
+        navigate(`https://translate.google.com/translate?sl=auto&tl=hi&u=${enc}`);
+        toggleAiCopilot(false);
+      });
+    }
+    async function runAiPrompt(prompt) {
+      if (!prompt) return;
+      toggleAiCopilot(true);
+      addAiBubble(prompt, true);
+      const page = await extractDesktopPageText();
+      const apiKey = getAiApiKey();
+      if (!apiKey) {
+        addAiBubble(localAiAnswer(prompt, page.title, page.body), false);
+        return;
+      }
+      const thinking = addAiBubble('Thinking with Gemini AI...', false);
+      try {
+        const ctx = page.body ? `\n\nActive Webpage Title: ${page.title}\nURL: ${page.url}\nContent:\n${page.body.slice(0, 4500)}` : '';
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `You are Shersha AI Copilot inside Shersha Browser. Reply clearly and concisely matching the user's language (Hindi/Hinglish/English).\n\nUser: ${prompt}${ctx}` }] }]
+          })
+        });
+        const data = await resp.json();
+        thinking?.remove();
+        if (!resp.ok) {
+          addAiBubble(`⚠️ Gemini API error (${resp.status}). Key check karein ya local mode use karein.`, false);
+        } else {
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response.';
+          addAiBubble(text, false);
+        }
+      } catch (e) {
+        thinking?.remove();
+        addAiBubble(`⚠️ Network/AI error: ${e.message}\n\n` + localAiAnswer(prompt, page.title, page.body), false);
+      }
+    }
+    function submitAiInput() {
+      const inp = document.getElementById('aiPromptInput');
+      if (!inp) return;
+      const v = inp.value.trim();
+      if (!v) return;
+      inp.value = '';
+      runAiPrompt(v);
+    }
+  </script>
 </body>
 </html>
