@@ -279,7 +279,7 @@
   #bgUpdateToast .upd-bar { height: 5px; background: #1E293B; border-radius: 999px; overflow: hidden; margin-top: 8px; }
   #bgUpdateToast .upd-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #FF6A1A, #38BDF8); transition: width 0.25s ease; }
 
-  /* ===== FUTURISTIC THEME STUDIO (v1.7.0) ===== */
+  /* ===== FUTURISTIC THEME STUDIO (v1.7.1) ===== */
   :root {
     --sh-accent: #00F0FF;
     --sh-orb1: #00F0FF;
@@ -345,7 +345,7 @@
   .home-theme-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer; border: 1px solid var(--sh-border); background: rgba(5, 11, 24, 0.72); color: var(--sh-accent); margin-left: 8px; transition: transform 0.15s ease; }
   .home-theme-chip:hover { transform: translateY(-1px); }
 
-  /* ===== SHERSHA AI COPILOT SIDEBAR (v1.7.0) ===== */
+  /* ===== SHERSHA AI COPILOT SIDEBAR (v1.7.1) ===== */
   .ai-panel {
     position: fixed;
     top: 44px;
@@ -443,7 +443,7 @@
   <div class="content-area" id="contentArea">
     <div class="home-dash" id="homeDash">
       <div class="logo-anim-wrap sm"><div class="logo-glow"></div><div class="logo-ring"></div><img class="logo-anim-img" src="assets/icon.png" alt="Shersha Browser"></div>
-      <h1 id="homeTitle">Shersha Browser <span id="verPill" class="badge" style="vertical-align:middle">v1.7.0</span><button class="home-ai-chip" onclick="toggleAiCopilot()" title="Open Shersha AI Copilot">✨ AI</button><button class="home-theme-chip" onclick="openPowerSuiteModal('themes')" title="Open Futuristic Theme Studio (14 themes)">⚡ Themes</button></h1>
+      <h1 id="homeTitle">Shersha Browser <span id="verPill" class="badge" style="vertical-align:middle">v1.7.1</span><button class="home-ai-chip" onclick="toggleAiCopilot()" title="Open Shersha AI Copilot">✨ AI</button><button class="home-theme-chip" onclick="openPowerSuiteModal('themes')" title="Open Futuristic Theme Studio (14 themes)">⚡ Themes</button></h1>
       <p id="homeSub"><span class="home-rotator" id="homeRotator">Ultra-Fast 16x/24x Download Engine • Zero Mid-Stream Drops</span></p>
       <div class="home-search-wrap">
         <span style="color:#64748B;font-size:15px;">🔎</span>
@@ -2413,7 +2413,8 @@
     if (!wv) return showToast('Open a website tab first');
     const ju = JSON.stringify(String(u || ''));
     const jp = JSON.stringify(String(p || ''));
-    wv.executeJavaScript(`(()=>{const u=${ju},p=${jp};let c=0;const pw=document.querySelector('input[type="password"]');if(pw){pw.value=p;pw.dispatchEvent(new Event('input',{bubbles:true}));pw.dispatchEvent(new Event('change',{bubbles:true}));c++;}if(u){const ui=document.querySelector('input[type="email"],input[name*="user" i],input[name*="email" i],input[name*="login" i],input[type="text"]');if(ui){ui.value=u;ui.dispatchEvent(new Event('input',{bubbles:true}));ui.dispatchEvent(new Event('change',{bubbles:true}));c++;}}return c;})()`).then(c => showToast(c ? `Autofilled ${c} login field(s)` : 'No login fields found')).catch(()=>showToast('Open a webpage first'));
+    const code = `(()=>{const u=${ju},p=${jp};function getDocs(d,out){out.push(d);try{d.querySelectorAll('iframe').forEach(f=>{try{if(f.contentDocument)getDocs(f.contentDocument,out);}catch(e){}});}catch(e){}try{d.querySelectorAll('*').forEach(el=>{if(el.shadowRoot)getDocs(el.shadowRoot,out);});}catch(e){}}function vis(el){if(!el||el.disabled||el.readOnly)return false;const t=(el.type||'text').toLowerCase();if(/^(hidden|submit|button|checkbox|radio|file)$/.test(t))return false;const r=el.getBoundingClientRect();return r.width>20&&r.height>12;}function setV(el,v){if(!el||!v)return false;try{el.focus();}catch(e){}const last=el.value||'';const proto=(el.ownerDocument?.defaultView?.HTMLInputElement?.prototype)||window.HTMLInputElement.prototype;const desc=Object.getOwnPropertyDescriptor(proto,'value');if(desc&&desc.set)desc.set.call(el,v);else el.value=v;try{el._valueTracker?.setValue(last);}catch(e){}try{el.dispatchEvent(new InputEvent('input',{bubbles:true,cancelable:true,data:v,inputType:'insertText'}));}catch(e){el.dispatchEvent(new Event('input',{bubbles:true}));}el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new KeyboardEvent('keyup',{bubbles:true}));try{el.blur();}catch(e){}return true;}function run(){const docs=[];getDocs(document,docs);const all=[];let pw=null,ui=null;docs.forEach(d=>d.querySelectorAll('input').forEach(el=>{if(!vis(el))return;all.push(el);if(!pw&&(el.type||'').toLowerCase()==='password')pw=el;}));if(pw){const idx=all.indexOf(pw);for(let i=idx-1;i>=0;i--){if(/^(text|email|tel|search|number)$/i.test(all[i].type||'text')){ui=all[i];break;}}}if(!ui){const re=/login|user|email|mobile|uname|uid|account|id/i;ui=all.find(el=>el!==pw&&re.test((el.name||'')+' '+(el.id||'')+' '+(el.placeholder||'')+' '+(el.getAttribute('aria-label')||'')+' '+(el.autocomplete||'')))||all.find(el=>el!==pw);}let c=0;if(setV(ui,u))c++;if(setV(pw,p))c++;return c;}const c=run();setTimeout(run,140);return c;})()`;
+    wv.executeJavaScript(code).then(c => showToast(c ? `Autofilled ${c} login field(s)` : 'No login fields found')).catch(()=>showToast('Open a webpage first'));
   }
   function autofillSpecificPassword(idx) {
     const item = (storeCache.passwords || [])[idx];
@@ -3040,7 +3041,7 @@
   }, 1500);
 </script>
 
-  <!-- ===== SHERSHA AI COPILOT SIDEBAR (v1.7.0) ===== -->
+  <!-- ===== SHERSHA AI COPILOT SIDEBAR (v1.7.1) ===== -->
   <aside class="ai-panel" id="aiPanel">
     <div class="ai-head">
       <div>
@@ -3049,6 +3050,7 @@
       </div>
       <div style="display:flex;gap:6px;align-items:center;">
         
+        <button class="pill-btn" style="padding:4px 8px;font-size:11px;" title="New Chat" onclick="clearAiChat()">🗑</button>
         <button class="close-x" onclick="toggleAiCopilot(false)">✕</button>
       </div>
     </div>
@@ -3082,6 +3084,13 @@
     const DEFAULT_PROXY_URL = 'https://script.google.com/macros/s/AKfycbwAYKKkHc07OvzdVZjo1SiT9-hgNHO2garAtgEezFU56SRyOGbBkEW7DFKhVv_ecHVQ/exec';
     function getAiProxyUrl() { return DEFAULT_PROXY_URL; }
     let aiInited = false;
+    let aiHistory = [];
+    function clearAiChat() {
+      aiHistory = [];
+      const chat = document.getElementById('aiChat');
+      if (chat) chat.innerHTML = '';
+      showToast('New chat started');
+    }
 
     function getAiApiKey() {
       try { return (localStorage.getItem(AI_KEY_STORAGE) || '').trim(); } catch (_) { return ''; }
@@ -3223,11 +3232,14 @@
           const rP = await fetch(proxyUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ prompt, title: page.title || '', content: (page.body || '').slice(0, 4500) })
+            body: JSON.stringify({ prompt, title: page.title || '', content: (page.body || '').slice(0, 4500), history: aiHistory.slice(-12) })
           });
           const dP = await rP.json();
           thP?.remove();
           if (dP && dP.ok && dP.text) {
+            aiHistory.push({ role: 'user', text: prompt.slice(0, 1800) });
+            aiHistory.push({ role: 'model', text: dP.text.slice(0, 1800) });
+            if (aiHistory.length > 24) aiHistory = aiHistory.slice(-24);
             addAiBubble(dP.text, false);
           } else {
             addAiBubble(`⚠️ Proxy error: ${dP?.error || ('HTTP ' + rP.status)}\n\n` + localAiAnswer(prompt, page.title, page.body), false);
@@ -3242,7 +3254,7 @@
         const thinkingFree = addAiBubble('⚡ Thinking with Free Cloud AI...', false);
         try {
           const ctxFree = page.body ? `\n\nWebpage Title: ${page.title}\nContent: ${page.body.slice(0, 1800)}` : '';
-          const fullPrompt = (`You are Shersha AI Copilot inside Shersha Browser. Reply concisely in the user's language (Hindi/Hinglish/English).\nUser: ${prompt}${ctxFree}`).slice(0, 1900);
+          const fullPrompt = (`You are Shersha AI Copilot inside Shersha Browser. Always reply in the EXACT same language & script the user wrote in (Hindi, Hinglish, English, Urdu, Bengali, Tamil, Telugu, Marathi, Gujarati, Punjabi, Bhojpuri, Arabic, Spanish, etc.). Answer accurately and conversationally.\nUser: ${prompt}${ctxFree}`).slice(0, 1900);
           const respFree = await fetch(`https://gen.pollinations.ai/text/${encodeURIComponent(fullPrompt)}`);
           thinkingFree?.remove();
           if (respFree.ok) {
@@ -3313,5 +3325,6 @@
       runAiPrompt(v);
     }
   </script>
+  <script src="shersha-suite-v2.js"></script>
 </body>
 </html>

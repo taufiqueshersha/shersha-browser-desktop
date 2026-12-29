@@ -1,7 +1,7 @@
 {
   "name": "shersha-browser-desktop",
-  "version": "1.7.0",
-  "description": "Shersha Browser Suite Desktop - Power Suite (Passwords, Userscripts, Translate, Hide Element, Custom DNS DoH, Torrents, Cloud Backup, 5 Themes), 16x/24x Ultra-Turbo Downloader, Multi-Login Tabs, Auto-Capture Form Fill, Shersha Share LAN, Shersha Player (Loop All + Lock Auto-Hide), Offline Games & In-App Auto-Update",
+  "version": "2.0.0",
+  "description": "Shersha Browser Suite Desktop v2.0.0 - Full Android v4.5.1 Feature Parity: Zen Space Dashboard, Theme Studio (Glassmorphism & Glow), Shersha Guard & Zen Focus, Knowledge Vault, Scholar, Voice AI/Podcast, Tone/Translate, Pay & Bills, Smart Clipboard AI, Continuum QR, Neural Memory, Fin-Bot Budget, Auto-Form & CV Filler, Eco-Mode RAM Optimizer, Multi-Persona, React-Safe Password Vault & 11-Slide Tutorial.",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -15,7 +15,9 @@
       "preload.js",
       "index.html",
       "assets/**/*",
-      "package.json"
+      "package.json",
+      "shersha-suite-v2.js",
+      "privacy-policy.html"
     ],
     "win": {
       "icon": "assets/icon.ico",

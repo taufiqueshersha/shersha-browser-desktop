@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — Shersha Browser, Player &amp; Share by MD TAUFIQUE</title>
+  <style>
+    :root{color-scheme:dark;}
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#070B14;color:#E2E8F0;line-height:1.65;padding:20px;}
+    .wrap{max-width:860px;margin:0 auto;}
+    .hero{background:linear-gradient(135deg,#0F172A,#1E1B4B);border:1px solid rgba(56,189,248,.35);border-radius:20px;padding:26px 24px;margin-bottom:20px;}
+    .badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:1.2px;color:#38BDF8;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);padding:4px 10px;border-radius:999px;margin-bottom:10px;}
+    h1{font-size:26px;color:#F8FAFC;margin-bottom:6px;}
+    .meta{font-size:13px;color:#94A3B8;}
+    .card{background:rgba(15,23,42,.9);border:1px solid rgba(148,163,184,.2);border-radius:16px;padding:20px 22px;margin-bottom:16px;}
+    h2{font-size:17px;color:#38BDF8;margin-bottom:10px;}
+    p,li{font-size:14.5px;color:#CBD5E1;margin-bottom:8px;}
+    ul{padding-left:20px;margin-top:4px;}
+    a{color:#38BDF8;text-decoration:none;}
+    a:hover{text-decoration:underline;}
+    .contact{background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.3);border-radius:12px;padding:12px 14px;margin-top:8px;}
+    .footer{text-align:center;font-size:12.5px;color:#64748B;margin-top:24px;padding-bottom:12px;}
+    .footer strong{color:#E2E8F0;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="badge">PRIVACY POLICY &bull; UPDATED DECEMBER 2026</div>
+      <h1>Shersha Browser, Player &amp; Share</h1>
+      <p class="meta">Effective Date: December 29, 2026 &nbsp;&bull;&nbsp; Version 4.5.0 &nbsp;&bull;&nbsp; Developer: TAUFIQUE SHERSHA</p>
+    </div>
+
+    <div class="card">
+      <h2>1. Overview &amp; Privacy Commitment</h2>
+      <p>Shersha Browser (including Shersha Player, Shersha Share, and built-in Shersha AI tools) is designed with a <strong>local-first privacy approach</strong>. We do not sell, rent, or trade your personal browsing history, saved forms, passwords, budget entries, or private vault files.</p>
+    </div>
+
+    <div class="card">
+      <h2>2. Data Stored Locally on Your Device</h2>
+      <p>The following features store data <strong>exclusively on your device</strong> using private app storage / SharedPreferences and are never uploaded to our servers:</p>
+      <ul>
+        <li><strong>Browsing Data &amp; Neural Memory:</strong> History, bookmarks, open tabs, and semantic history search indexes remain strictly local.</li>
+        <li><strong>Shersha Knowledge Vault &amp; Scholar Notes:</strong> Saved AI answers, summaries, flashcards, and mind maps stay on your device.</li>
+        <li><strong>Password Vault &amp; Auto-Form / CV Filler:</strong> Saved logins, personal details, addresses, and CV profile fields are stored locally for 1-tap auto-fill only when you tap to fill.</li>
+        <li><strong>Smart Fin-Bot Budget &amp; Expense Tracker:</strong> Monthly budget limits, categories, and expense entries stay 100% private on your phone.</li>
+        <li><strong>Smart Clipboard AI:</strong> Categorization happens locally in memory/storage and actively ignores sensitive items such as passwords, OTPs, and card numbers.</li>
+        <li><strong>Shersha Theme Engine &amp; Zen Space Dashboard:</strong> Glassmorphism preferences, blur intensity, haptic/animation toggles, persona selection (Personal, Work/Study, Private), and daily local counters (tabs frozen, scams blocked) stay on your device.</li>
+        <li><strong>Eco-Mode RAM Optimizer:</strong> Reads only live device RAM availability via Android&rsquo;s <code>ActivityManager.MemoryInfo</code> locally to optimize background tabs.</li>
+        <li><strong>Shersha Player Private Vault:</strong> Hidden videos are protected locally behind your custom PIN.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>3. Shersha Guard, Zen Focus &amp; Custom DoH DNS</h2>
+      <p>Shersha Guard inspects website URLs on-device to warn you about potential phishing domains, scam APK download pages, fake lottery prompts, and suspicious URL shorteners. Zen Focus blocks distracting domains you choose during work/study sessions. If you select a Custom DNS-over-HTTPS (DoH) provider (e.g., Cloudflare, Google, Quad9, AdGuard, or your own endpoint), DNS queries are sent directly to that chosen provider over HTTPS.</p>
+    </div>
+
+    <div class="card">
+      <h2>4. AI Assistant, Voice, OCR &amp; Image Features</h2>
+      <ul>
+        <li><strong>AI Queries &amp; Summarization:</strong> When you voluntarily send a prompt or ask to summarize a page, only that prompt/snippet is transmitted securely over HTTPS to our configured AI proxy endpoint to generate your reply.</li>
+        <li><strong>Voice Input / TTS:</strong> Uses Android&rsquo;s built-in Speech Recognition and Text-to-Speech services when you tap the microphone or speaker buttons.</li>
+        <li><strong>On-Device OCR &amp; PDF Reader:</strong> Uses Google ML Kit Text Recognition and Android&rsquo;s native <code>PdfRenderer</code> / <code>PdfDocument</code> locally to extract text or convert images to PDF.</li>
+        <li><strong>Wallpaper-Aware Adaptive Theme:</strong> On Android 8.1+, may read dominant wallpaper palette colors via Android&rsquo;s <code>WallpaperManager.getWallpaperColors()</code> API purely to tint UI neon accents &mdash; no wallpaper image is ever read or stored.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>5. Permissions &amp; Purposes</h2>
+      <ul>
+        <li><strong>Internet / Network State:</strong> Required for browsing, downloads, DoH DNS, and optional AI queries.</li>
+        <li><strong>Microphone (Optional):</strong> Only used when you tap Voice Search or Voice Navigator.</li>
+        <li><strong>Media / Storage:</strong> Used to save downloads (<code>Downloads/ShershaAI</code>), AI photos (<code>Pictures/ShershaAI</code>), and play your local videos in Shersha Player.</li>
+        <li><strong>Notifications &amp; Foreground Service:</strong> Used for download progress, bill reminders, and background media playback controls.</li>
+        <li><strong>Nearby / Wi-Fi / Location (Shersha Share only):</strong> Used strictly for direct peer-to-peer offline file transfer.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>6. Offline Transfer Security (Shersha Share)</h2>
+      <p>Files transferred with Shersha Share move directly between nearby devices over local Wi-Fi/hotspot sessions using session tokens and never pass through external cloud servers.</p>
+    </div>
+
+    <div class="card">
+      <h2>7. Advertising &amp; Third-Party Services (Google AdMob)</h2>
+      <p>The app may display ads provided by Google AdMob. AdMob may collect standard device/advertising identifiers and interaction data in accordance with Google&rsquo;s Privacy Policy to deliver and measure ads.</p>
+    </div>
+
+    <div class="card">
+      <h2>8. Data Retention, Control &amp; Deletion</h2>
+      <p>You can clear browsing history, passwords, Vault items, Fin-Bot expenses, Auto-Form profiles, or reset all app data at any time from inside the app or Android Settings &rarr; Apps &rarr; Shersha Browser &rarr; Storage &rarr; Clear Data. Uninstalling the app removes all locally stored app data.</p>
+    </div>
+
+    <div class="card">
+      <h2>9. Children&rsquo;s Privacy</h2>
+      <p>Shersha Browser does not knowingly collect personal information from children under 13. Parents or guardians may use Multi-Persona &amp; Zen Focus modes for safer browsing controls.</p>
+    </div>
+
+    <div class="card">
+      <h2>10. Policy Updates, Contact &amp; Grievance Officer</h2>
+      <p>We may update this Privacy Policy as new features are introduced. Updates will be reflected with a new Effective Date above.</p>
+      <div class="contact">
+        <p><strong>Developer / Grievance Officer:</strong> TAUFIQUE SHERSHA</p>
+        <p><strong>Support Email:</strong> <a href="mailto:taufiqueshersha@gmail.com">taufiqueshersha@gmail.com</a></p>
+      </div>
+    </div>
+
+    <div class="footer">&copy; 2026 <strong>TAUFIQUE SHERSHA</strong> &nbsp;&bull;&nbsp; Shersha Browser, Shersha Player &amp; Shersha Share. All rights reserved.</div>
+  </div>
+</body>
+</html>
